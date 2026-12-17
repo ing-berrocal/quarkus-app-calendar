@@ -10,6 +10,7 @@ import com.calendario.app.model.response.ScheduleResponse;
 import com.calendario.app.service.ScheduleManager;
 
 import jakarta.inject.Inject;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;

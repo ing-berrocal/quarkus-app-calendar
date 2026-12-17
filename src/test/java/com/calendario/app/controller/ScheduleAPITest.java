@@ -80,20 +80,10 @@ class ScheduleAPITest {
 
     @Test
     void testGetSchedule_withoutServiceId() {
-        // Arrange
-        LocalDate queryDate = LocalDate.of(2025, 10, 16);
-        Tuple[] emptySchedule = {};
-        
-        Mockito.when(scheduleManager.getScheduleAvailable(Mockito.eq(queryDate), Mockito.any()))
-               .thenReturn(emptySchedule);
-
-        // Act & Assert
         given().basePath("/api")
-        .queryParam("queryDate", queryDate.toString())
         .when().get("/schedule")
         .then()
-            .statusCode(200)
-            .body("$", hasSize(0));
+            .statusCode(400);
     }
 
     @Test

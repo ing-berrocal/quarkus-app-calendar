@@ -3,11 +3,13 @@ package com.calendario.app.model.request;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public class AppointmentRequest {
 
+    @FutureOrPresent
     @NotNull
     private LocalDate requestDate;
     @NotNull

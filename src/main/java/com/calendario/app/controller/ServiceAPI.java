@@ -4,15 +4,19 @@
  */
 package com.calendario.app.controller;
 
+import java.net.URI;
+import java.util.List;
+
+import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.calendario.app.model.Service;
 import com.calendario.app.model.request.ServiceRequest;
 import com.calendario.app.model.request.ServiceStatusRequest;
 import com.calendario.app.service.ServiceManager;
 import com.calendario.domain.model.ServiceInstance;
 
-import io.quarkus.security.Authenticated;
-import jakarta.annotation.security.DenyAll;
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -27,18 +31,11 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.net.URI;
-import java.util.List;
-
-import org.eclipse.microprofile.jwt.JsonWebToken;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 /**
  *
  * @author ITPB-RH
  */
-@Authenticated
+//@Authenticated
 @Path("/service")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)

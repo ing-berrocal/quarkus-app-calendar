@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 
 import com.calendario.app.model.Appointment;
 import com.calendario.app.model.AppointmentView;
+import com.calendario.persistence.service.ServiceInstanceEntityRepository;
 
 import io.quarkus.panache.common.Parameters;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -23,6 +24,9 @@ public class AppointmentRepository {
     
     @Inject
     private AppointmentViewEntityRepository appointmentViewRepository;
+    
+    @Inject
+    private ServiceInstanceEntityRepository serviceInstanceRepository;
 
     @Transactional
     public Appointment addAppointment(Appointment appointment) {
@@ -101,6 +105,28 @@ public class AppointmentRepository {
             appointmentViewRepository.list("#AppointmentView.byDate",Parameters.with("queryDate", queryDate))
         )
         .stream();
+    }
+
+    public boolean hasActiveAppointmentForService(Long customerId, Long serviceInstanceId) {
+        var serviceInstance = serviceInstanceRepository.findByIdOptional(serviceInstanceId);
+        
+        if (serviceInstance.isEmpty()) {
+            return false;
+        }
+        
+        Long serviceId = serviceInstance.get().getService().getId();
+        
+        long count = appointmentRepository.find(
+            "SELECT COUNT(a) FROM AppointmentEntity a " +
+            "WHERE a.customerId = :customerId " +
+            "AND a.serviceInstance IN (" +
+            "  SELECT si.id FROM ServiceInstanceEntity si WHERE si.service.id = :serviceId" +
+            ") " +
+            "AND a.status = 'A'",
+            Parameters.with("customerId", customerId).and("serviceId", serviceId)
+        ).count();
+        
+        return count > 0;
     }
 
 }

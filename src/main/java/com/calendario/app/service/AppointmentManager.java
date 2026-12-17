@@ -47,10 +47,14 @@ public class AppointmentManager {
         return appointmentRepository.getAppointmentList(initDate, endDate);
     }
 
-    public void createAppointment(Appointment appointment) {
+    public Appointment createAppointment(Appointment appointment) {
 
         if(Objects.nonNull(appointment.customerId())){
             Customer validatedCustomer = validateCustomer(appointment.customerId());
+            
+            if(appointmentRepository.hasActiveAppointmentForService(appointment.customerId(), appointment.serviceInstanceId())){
+                throw new AppointmentException("Customer already has an active appointment for this service");
+            }
         }
 
         ServiceInstance validatedServiceInstance = validateServiceInstance(appointment.serviceInstanceId());
@@ -59,15 +63,15 @@ public class AppointmentManager {
             throw new AppointmentException("Appointment is not available");
         }
 
-        appointmentRepository.addAppointment(appointment);
+        return appointmentRepository.addAppointment(appointment);
     }
 
-    public void updateAppointment(Appointment appointment) {
+    public Appointment updateAppointment(Appointment appointment) {
 
         if(Objects.nonNull(appointment.id())){
         }
 
-        appointmentRepository.cancelAppointment(appointment);
+        return appointmentRepository.cancelAppointment(appointment);
     }
 
     private ServiceInstance validateServiceInstance(Long serviceInstanceId) {
