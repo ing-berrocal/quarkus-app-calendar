@@ -68,7 +68,8 @@ public class AppointmentAPI {
 
         Appointment appointment = new Appointment(0L, 
         appointmentRequest.getRequestDate(), 
-        appointmentRequest.getRequestTime(), 
+        appointmentRequest.getRequestTime(),
+        appointmentRequest.getRequestTimeEnd(),
         appointmentRequest.getServiceInstanceId(),
         appointmentRequest.getCustomerId()); 
 
@@ -83,7 +84,8 @@ public class AppointmentAPI {
 
         Appointment appointment = new Appointment(0L, 
         appointmentRequest.getRequestDate(), 
-        appointmentRequest.getRequestTime(), 
+        appointmentRequest.getRequestTime(),
+        appointmentRequest.getRequestTimeEnd(),
         appointmentRequest.getServiceInstanceId(),
         appointmentRequest.getCustomerId()); 
 
@@ -98,7 +100,8 @@ public class AppointmentAPI {
 
         Appointment appointment = new Appointment(0L, 
         appointmentRequest.getRequestDate(), 
-        appointmentRequest.getRequestTime(), 
+        appointmentRequest.getRequestTime(),
+        appointmentRequest.getRequestTimeEnd(),
         appointmentRequest.getServiceInstanceId(),
         0L); 
 
@@ -111,9 +114,12 @@ public class AppointmentAPI {
     @Path("/edit-status")
     public Response editAppointmentStatus(@Valid AppointmentStatusRequest appointmentRequest) {
 
-        Appointment appointment = new Appointment(appointmentRequest.getAppointmentId(),null,null,null,null); 
+        Appointment appointment = new Appointment(appointmentRequest.getAppointmentId(),null,null,null,null,null);
 
-        Appointment updatedAppointment = appointmentManager.updateAppointment(appointment);
+        Appointment updatedAppointment = appointmentManager.updateAppointment(
+                appointment,
+                appointmentRequest.getStatus(),
+                appointmentRequest.getNote());
 
         return Response.ok(updatedAppointment).build();
     }

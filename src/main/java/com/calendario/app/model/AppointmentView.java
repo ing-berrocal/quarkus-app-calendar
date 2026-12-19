@@ -8,6 +8,7 @@ public record AppointmentView(
                 Long id,
                 LocalDate date,
                 LocalTime appointmentTime,
+                LocalTime appointmentTimeEnd,
                 Long serviceInstanceId,
                 Long customerId,
                 String fullName,
@@ -24,5 +25,9 @@ public record AppointmentView(
 
         public String getTimeFormatted() {
                 return appointmentTime.format(formatter12Hour);
+        }
+
+        public String getEndTimeFormatted() {
+                return appointmentTimeEnd.format(formatter12Hour);
         }
 }

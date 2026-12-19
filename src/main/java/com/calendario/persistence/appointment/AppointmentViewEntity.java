@@ -43,6 +43,9 @@ public class AppointmentViewEntity {
     @Column(name = "appointment_time", nullable = false)
     private LocalTime appointmentTime;
 
+    @Column(name = "appointment_time_end", nullable = false)
+    private LocalTime appointmentTimeEnd;
+
     @Column(name = "description", nullable = false, length = 10)
     private String serviceDescription;
 
@@ -112,6 +115,14 @@ public class AppointmentViewEntity {
 
     public void setAppointmentTime(LocalTime appointmentTime) {
         this.appointmentTime = appointmentTime;
+    }
+
+    public LocalTime getAppointmentTimeEnd() {
+        return appointmentTimeEnd;
+    }
+
+    public void setAppointmentTimeEnd(LocalTime appointmentTimeEnd) {
+        this.appointmentTimeEnd = appointmentTimeEnd;
     }
 
     public String getStatus() {

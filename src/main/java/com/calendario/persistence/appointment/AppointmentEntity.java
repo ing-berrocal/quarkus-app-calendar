@@ -42,6 +42,9 @@ public class AppointmentEntity {
     @Column(name = "appointment_time", nullable = false)
     private LocalTime appointmentTime;
 
+    @Column(name = "appointment_time_end", nullable = false)
+    private LocalTime appointmentTimeEnd;
+
     @Column(name = "updated_date", nullable = false)
     private LocalDateTime updatedDate;
 
@@ -98,6 +101,14 @@ public class AppointmentEntity {
 
     public void setAppointmentTime(LocalTime appointmentTime) {
         this.appointmentTime = appointmentTime;
+    }
+
+    public LocalTime getAppointmentTimeEnd() {
+        return appointmentTimeEnd;
+    }
+
+    public void setAppointmentTimeEnd(LocalTime appointmentTimeEnd) {
+        this.appointmentTimeEnd = appointmentTimeEnd;
     }
 
     public LocalDateTime getUpdatedDate() {
