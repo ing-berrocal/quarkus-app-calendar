@@ -14,9 +14,13 @@ import java.time.LocalTime;
 public record Appointment
 (       Long id,
         LocalDate date, 
-        LocalTime time,
+        LocalTime startTime,
+        LocalTime endTime,
         Long serviceInstanceId,
         Long customerId
         ){
-    
+
+    public LocalTime time() {
+        return startTime;
+    }
 }

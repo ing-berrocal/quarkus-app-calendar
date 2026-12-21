@@ -59,6 +59,7 @@ create table public.employee(
 
 
 
+drop table public.appointment_status_history;
 drop table public.appointment;
 create table public.appointment(
     id serial not null,       
@@ -67,9 +68,22 @@ create table public.appointment(
 	created_date timestamp without time zone not null,
 	appointment_date date not null,
 	appointment_time time without time zone not null,
+	appointment_time_end time without time zone not null,
 	updated_date timestamp without time zone not null,
     status varchar(10) not null,
     CONSTRAINT PK_appointment primary key(id)
+);
+
+create table public.appointment_status_history(
+    id serial not null,
+    appointment_id int not null,
+    previous_status varchar(10) not null,
+    new_status varchar(10) not null,
+    note varchar(1000) not null,
+    changed_at timestamp without time zone not null,
+    CONSTRAINT PK_appointment_status_history primary key(id),
+    CONSTRAINT FK_appointment_status_history_appointment
+        foreign key(appointment_id) references public.appointment(id)
 );
 
 INSERT INTO public.service
@@ -90,10 +104,11 @@ a.id,
 a.created_date,
 a.appointment_date,
 a.appointment_time,
+a.appointment_time_end,
 a.service_instance,
 ss.id as service_id,
 ss.title as description, 
-t.id as customer_id,
+t.id as customer_id,         c
 t.fullname as customer_name,
 t.telephone_number as customer_telephone,
 t.email as customer_email,
@@ -107,6 +122,7 @@ left join employee e on e.id = a.customer_id
 order by a.appointment_date, a.appointment_time 
 );
 
+drop view view_service_instance;
 create or replace view view_service_instance as (
 select si.id,e.full_name,si.state from service_instance si
 left join employee e on si.employee_id = e.id

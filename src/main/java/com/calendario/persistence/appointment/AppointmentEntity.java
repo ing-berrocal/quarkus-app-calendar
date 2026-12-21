@@ -18,6 +18,7 @@ import jakarta.persistence.Table;
     @NamedQuery(name = "Appointment.byDate", query = "from AppointmentEntity where appointmentDate = :queryDate"),
     @NamedQuery(name = "Appointment.byRangeDate", query = "from AppointmentEntity where appointmentDate BETWEEN :initDate AND :endDate"),
     @NamedQuery(name = "Appointment.byCountDate", query = "select count(*) from AppointmentEntity where appointmentDate = :queryDate AND appointmentTime = :queryTime AND serviceInstance = :serviceInstanceId"),
+    @NamedQuery(name = "Appointment.byCountDateExcludingId", query = "select count(*) from AppointmentEntity where id != :appointmentId AND appointmentDate = :queryDate AND appointmentTime = :queryTime AND serviceInstance = :serviceInstanceId"),
     @NamedQuery(name = "Appointment.byStatus", query = "from AppointmentEntity where appointmentDate = :queryDate AND serviceInstance = :serviceInstance AND status = :status")
 })
 @Table(name = "appointment", schema = "public")
@@ -41,6 +42,9 @@ public class AppointmentEntity {
 
     @Column(name = "appointment_time", nullable = false)
     private LocalTime appointmentTime;
+
+    @Column(name = "appointment_time_end", nullable = false)
+    private LocalTime appointmentTimeEnd;
 
     @Column(name = "updated_date", nullable = false)
     private LocalDateTime updatedDate;
@@ -98,6 +102,14 @@ public class AppointmentEntity {
 
     public void setAppointmentTime(LocalTime appointmentTime) {
         this.appointmentTime = appointmentTime;
+    }
+
+    public LocalTime getAppointmentTimeEnd() {
+        return appointmentTimeEnd;
+    }
+
+    public void setAppointmentTimeEnd(LocalTime appointmentTimeEnd) {
+        this.appointmentTimeEnd = appointmentTimeEnd;
     }
 
     public LocalDateTime getUpdatedDate() {

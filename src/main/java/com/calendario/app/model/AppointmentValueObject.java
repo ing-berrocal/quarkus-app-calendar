@@ -14,7 +14,8 @@ import java.time.LocalTime;
 public record AppointmentValueObject
 (       String uuid,
         LocalDate date, 
-        LocalTime time,
+        LocalTime startTime,
+        LocalTime endTime,
         Long serviceInstanceId,
         Long customerId
         ){

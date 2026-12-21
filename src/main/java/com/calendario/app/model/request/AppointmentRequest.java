@@ -14,12 +14,12 @@ public class AppointmentRequest {
     private LocalDate requestDate;
     @NotNull
     private LocalTime requestTime;
+   
+    private LocalTime requestTimeEnd;
     @NotNull
     private Long serviceInstanceId;
     @Positive
     private Long customerId;
-    
-    private LocalTime requestTimeEnd;
 
     public LocalDate getRequestDate() {
         return requestDate;

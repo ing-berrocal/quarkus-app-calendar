@@ -22,6 +22,7 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
@@ -68,7 +69,8 @@ public class AppointmentAPI {
 
         Appointment appointment = new Appointment(0L, 
         appointmentRequest.getRequestDate(), 
-        appointmentRequest.getRequestTime(), 
+        appointmentRequest.getRequestTime(),
+        appointmentRequest.getRequestTimeEnd(),
         appointmentRequest.getServiceInstanceId(),
         appointmentRequest.getCustomerId()); 
 
@@ -83,7 +85,8 @@ public class AppointmentAPI {
 
         Appointment appointment = new Appointment(0L, 
         appointmentRequest.getRequestDate(), 
-        appointmentRequest.getRequestTime(), 
+        appointmentRequest.getRequestTime(),
+        appointmentRequest.getRequestTimeEnd(),
         appointmentRequest.getServiceInstanceId(),
         appointmentRequest.getCustomerId()); 
 
@@ -94,15 +97,17 @@ public class AppointmentAPI {
 
     @PUT
     @Path("/edit/{id}")
-    public Response editAppointment(@Valid AppointmentRequest appointmentRequest) {
+    public Response editAppointment(@PathParam("id") Long id,
+            @Valid AppointmentRequest appointmentRequest) {
 
-        Appointment appointment = new Appointment(0L, 
+        Appointment appointment = new Appointment(id,
         appointmentRequest.getRequestDate(), 
-        appointmentRequest.getRequestTime(), 
+        appointmentRequest.getRequestTime(),
+        null,
         appointmentRequest.getServiceInstanceId(),
-        0L); 
+        null);
 
-        Appointment updatedAppointment = appointmentManager.createAppointment(appointment);
+        Appointment updatedAppointment = appointmentManager.updateAppointment(appointment);
 
         return Response.ok(updatedAppointment).build();
     }
@@ -111,9 +116,12 @@ public class AppointmentAPI {
     @Path("/edit-status")
     public Response editAppointmentStatus(@Valid AppointmentStatusRequest appointmentRequest) {
 
-        Appointment appointment = new Appointment(appointmentRequest.getAppointmentId(),null,null,null,null); 
+        Appointment appointment = new Appointment(appointmentRequest.getAppointmentId(),null,null,null,null,null);
 
-        Appointment updatedAppointment = appointmentManager.updateAppointment(appointment);
+        Appointment updatedAppointment = appointmentManager.updateAppoimentStatus(
+                appointment,
+                appointmentRequest.getStatus(),
+                appointmentRequest.getNote());
 
         return Response.ok(updatedAppointment).build();
     }

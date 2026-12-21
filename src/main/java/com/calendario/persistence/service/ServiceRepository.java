@@ -41,8 +41,13 @@ public class ServiceRepository  {
 
     public Optional<ServiceInstance> getServiceInstanceById(Long id){
         return serviceInstanceRepository.findByIdOptional(id)
-                .map(f->new ServiceInstance(f.getId(),null,null))
-            ;                
+                .map(f->new ServiceInstance(f.getId(),null,null));
+    }
+
+    public Optional<Integer> getDurationInMinutesByServiceInstanceId(Long id) {
+        return serviceInstanceRepository.findByIdOptional(id)
+                .map(ServiceInstanceEntity::getService)
+                .map(ServiceEntity::getDurationInMinute);
     }
     
     @Transactional 
