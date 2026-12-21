@@ -23,6 +23,20 @@ public record ServiceAvailabilityRule(
         return slotStart.isBefore(endTime) && slotEnd.isAfter(startTime);
     }
 
+    public boolean overlapsApplicability(ServiceAvailabilityRule other) {
+        if (recurrenceType == AvailabilityRuleRecurrence.DATE
+                && other.recurrenceType == AvailabilityRuleRecurrence.DATE) {
+            return date.equals(other.date);
+        }
+        if (recurrenceType == AvailabilityRuleRecurrence.DATE) {
+            return date.getDayOfWeek() == other.dayOfWeek;
+        }
+        if (other.recurrenceType == AvailabilityRuleRecurrence.DATE) {
+            return other.date.getDayOfWeek() == dayOfWeek;
+        }
+        return dayOfWeek == other.dayOfWeek;
+    }
+
     private boolean appliesOn(LocalDate queryDate) {
         if (queryDate == null) {
             return false;

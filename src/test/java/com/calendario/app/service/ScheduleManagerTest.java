@@ -91,4 +91,31 @@ class ScheduleManagerTest {
             assertEquals(0, slot.count());
         }
     }
+
+    @Test
+    void getScheduleAvailable_appliesGlobalRuleToService() {
+        LocalDate blockedDate = LocalDate.of(2025, 12, 25);
+        Service service = new Service(3L, "Test", "Test service", 30, 1);
+        ServiceInstance instance = new ServiceInstance(8L, "Employee", true);
+        ServiceAvailabilityRule globalRule = new ServiceAvailabilityRule(
+                12L,
+                null,
+                AvailabilityRuleRecurrence.DATE,
+                blockedDate,
+                null,
+                null,
+                null);
+
+        Mockito.when(appointmentRepository.getAppointment(eq(blockedDate), any()))
+                .thenReturn(new int[0]);
+        Mockito.when(availabilityRuleManager.findApplicableRules(3L, blockedDate))
+                .thenReturn(List.of(globalRule));
+
+        Tuple[] schedule = scheduleManager.getScheduleAvailable(blockedDate, service, List.of(instance));
+
+        assertEquals(20, schedule.length);
+        for (Tuple slot : schedule) {
+            assertEquals(0, slot.count());
+        }
+    }
 }

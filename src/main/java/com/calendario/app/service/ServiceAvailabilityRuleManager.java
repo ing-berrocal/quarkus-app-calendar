@@ -28,6 +28,10 @@ public class ServiceAvailabilityRuleManager {
         return ruleRepository.findByServiceId(serviceId);
     }
 
+    public List<ServiceAvailabilityRule> findGlobalRules() {
+        return ruleRepository.findGlobalRules();
+    }
+
     public List<ServiceAvailabilityRule> findApplicableRules(Long serviceId, LocalDate date) {
         if (date == null) {
             return List.of();
@@ -39,6 +43,10 @@ public class ServiceAvailabilityRuleManager {
         return ruleRepository.create(serviceId, request);
     }
 
+    public ServiceAvailabilityRule createGlobal(ServiceAvailabilityRuleRequest request) {
+        return ruleRepository.createGlobal(request);
+    }
+
     public ServiceAvailabilityRule update(
             Long serviceId,
             Long ruleId,
@@ -46,8 +54,16 @@ public class ServiceAvailabilityRuleManager {
         return ruleRepository.update(serviceId, ruleId, request);
     }
 
+    public ServiceAvailabilityRule updateGlobal(Long ruleId, ServiceAvailabilityRuleRequest request) {
+        return ruleRepository.updateGlobal(ruleId, request);
+    }
+
     public void delete(Long serviceId, Long ruleId) {
         ruleRepository.delete(serviceId, ruleId);
+    }
+
+    public void deleteGlobal(Long ruleId) {
+        ruleRepository.deleteGlobal(ruleId);
     }
 
     public boolean isAvailable(

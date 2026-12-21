@@ -12,6 +12,8 @@ import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -132,5 +134,125 @@ class ServiceAvailabilityRuleAPITest {
                 .when().delete("/service/4/availability-rules/99")
                 .then()
                 .statusCode(404);
+    }
+
+    @Test
+    void getGlobalRules_returnsGlobalRules() {
+        Mockito.when(ruleManager.findGlobalRules()).thenReturn(List.of(
+                new ServiceAvailabilityRule(
+                        11L,
+                        null,
+                        AvailabilityRuleRecurrence.WEEKLY,
+                        null,
+                        DayOfWeek.MONDAY,
+                        null,
+                        null)));
+
+        given().basePath("/api")
+                .when().get("/availability-rules/global")
+                .then()
+                .statusCode(200)
+                .body("$", hasSize(1))
+                .body("[0].serviceId", org.hamcrest.Matchers.nullValue())
+                .body("[0].recurrenceType", equalTo("WEEKLY"));
+    }
+
+    @Test
+    void createGlobalRule_returnsCreatedRule() {
+        Mockito.when(ruleManager.createGlobal(any()))
+                .thenReturn(new ServiceAvailabilityRule(
+                        11L,
+                        null,
+                        AvailabilityRuleRecurrence.DATE,
+                        java.time.LocalDate.of(2026, 12, 25),
+                        null,
+                        null,
+                        null));
+
+        given().basePath("/api")
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "recurrenceType": "DATE",
+                          "date": "2026-12-25"
+                        }
+                        """)
+                .when().post("/availability-rules/global")
+                .then()
+                .statusCode(201)
+                .body("id", equalTo(11))
+                .body("serviceId", org.hamcrest.Matchers.nullValue());
+    }
+
+    @Test
+    void createGlobalRule_returnsConflictWhenDayIsAlreadyReserved() {
+        Mockito.when(ruleManager.createGlobal(any()))
+                .thenThrow(new WebApplicationException(
+                        "An availability rule already applies to this date or weekday",
+                        Response.Status.CONFLICT));
+
+        given().basePath("/api")
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "recurrenceType": "WEEKLY",
+                          "dayOfWeek": "MONDAY"
+                        }
+                        """)
+                .when().post("/availability-rules/global")
+                .then()
+                .statusCode(409);
+    }
+
+    @Test
+    void updateAndDeleteGlobalRule_useGlobalEndpoints() {
+        Mockito.when(ruleManager.updateGlobal(eq(11L), any()))
+                .thenReturn(new ServiceAvailabilityRule(
+                        11L,
+                        null,
+                        AvailabilityRuleRecurrence.WEEKLY,
+                        null,
+                        DayOfWeek.FRIDAY,
+                        null,
+                        null));
+
+        given().basePath("/api")
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "recurrenceType": "WEEKLY",
+                          "dayOfWeek": "FRIDAY"
+                        }
+                        """)
+                .when().put("/availability-rules/global/11")
+                .then()
+                .statusCode(200)
+                .body("serviceId", org.hamcrest.Matchers.nullValue())
+                .body("dayOfWeek", equalTo("FRIDAY"));
+
+        given().basePath("/api")
+                .when().delete("/availability-rules/global/11")
+                .then()
+                .statusCode(204);
+    }
+
+    @Test
+    void createServiceRule_returnsConflictWhenGlobalRuleApplies() {
+        Mockito.when(ruleManager.create(eq(4L), any()))
+                .thenThrow(new WebApplicationException(
+                        "An availability rule already applies to this date or weekday",
+                        Response.Status.CONFLICT));
+
+        given().basePath("/api")
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "recurrenceType": "DATE",
+                          "date": "2026-12-25"
+                        }
+                        """)
+                .when().post("/service/4/availability-rules")
+                .then()
+                .statusCode(409);
     }
 }

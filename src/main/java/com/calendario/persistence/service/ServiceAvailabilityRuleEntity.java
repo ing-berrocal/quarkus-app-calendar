@@ -25,8 +25,8 @@ public class ServiceAvailabilityRuleEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "service_id", nullable = false)
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "service_id")
     private ServiceEntity service;
 
     @Enumerated(EnumType.STRING)

@@ -39,7 +39,7 @@ create table public.service(
 
 create table public.service_availability_rule(
     id serial not null,
-    service_id int not null,
+    service_id int,
     recurrence_type varchar(10) not null,
     specific_date date,
     day_of_week varchar(9),
@@ -57,7 +57,9 @@ create table public.service_availability_rule(
         OR (start_time IS NOT NULL AND end_time IS NOT NULL AND start_time < end_time)
     )
 );
--- Para bases existentes, ejecutar la sentencia CREATE TABLE de arriba.
+-- Para bases existentes sin esta tabla, ejecutar la sentencia CREATE TABLE de arriba.
+-- Si la tabla ya existe con service_id obligatorio:
+-- alter table public.service_availability_rule alter column service_id drop not null;
 
 --drop table public.service_instance;
 create table public.service_instance(

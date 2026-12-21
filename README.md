@@ -38,8 +38,15 @@ Use `"recurrenceType": "WEEKLY"` with `"dayOfWeek": "MONDAY"` for a weekly
 rule. Omit both `startTime` and `endTime` to block the full day. Time ranges
 must include both values and the start must be earlier than the end.
 
-The schedule returns blocked slots with `count: 0`; overlapping rules are
-combined. Rules do not cancel or change appointments already created, but
+Global rules apply to every service and use `/availability-rules/global` with
+the same `GET`, `POST`, `PUT /{ruleId}`, and `DELETE /{ruleId}` operations. A
+global rule is exclusive for its applicability day: creation or update returns
+HTTP 409 if any global or service rule already applies, and service rules cannot
+be added for a day covered by a global rule. Weekly global rules reserve every
+occurrence of that weekday, including date-specific rules falling on it.
+
+The schedule returns blocked slots with `count: 0`; overlapping service rules
+are combined. Rules do not cancel or change appointments already created, but
 availability checks prevent new or updated appointments from using blocked
 times.
 
