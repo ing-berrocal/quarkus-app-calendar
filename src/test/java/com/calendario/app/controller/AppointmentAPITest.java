@@ -85,6 +85,15 @@ public class AppointmentAPITest {
     }
 
     @Test
+    public void addAppointmentRejectsPastDate() {
+        given().basePath("/api/appointment").contentType("application/json")
+                .body("{\"requestDate\":\"" + LocalDate.now().minusDays(1)
+                        + "\",\"requestTime\":\"10:00\",\"serviceInstanceId\":1}")
+                .when().post("/add")
+                .then().statusCode(400);
+    }
+
+    @Test
     public void editStatusReturnsUpdatedStatus() {
         when(appointmentManager.updateAppoimentStatus(any(Appointment.class), eq("CONFIRMED"), eq("Confirmed")))
                 .thenReturn(new Appointment(1L, null, LocalTime.of(10, 0), LocalTime.of(10, 30),

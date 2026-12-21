@@ -44,6 +44,8 @@ public class AppointmentManager {
 
     public Appointment createAppointment(Appointment appointment) {
 
+        validateAppointmentDate(appointment.date());
+
         if (Objects.isNull(appointment.startTime())) {
             throw new AppointmentException("Appointment start time is required");
         }
@@ -93,6 +95,8 @@ public class AppointmentManager {
         if (Objects.isNull(appointment.date())) {
             throw new AppointmentException("Appointment date is required");
         }
+
+        validateAppointmentDate(appointment.date());
 
         validateServiceInstance(appointment.serviceInstanceId());
 
@@ -147,6 +151,15 @@ public class AppointmentManager {
         // TODO Auto-generated method stub
         return customerRepositoryImpl.findById(customerId)
         .orElseThrow(() -> new AppointmentException("Customer doesn't exist"));
+    }
+
+    private void validateAppointmentDate(LocalDate date) {
+        if (Objects.isNull(date)) {
+            throw new AppointmentException("Appointment date is required");
+        }
+        if (date.isBefore(LocalDate.now())) {
+            throw new AppointmentException("Appointment date cannot be in the past");
+        }
     }
 
 }

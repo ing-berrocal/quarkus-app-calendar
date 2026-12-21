@@ -75,6 +75,24 @@ public class AppointmentManagerTest {
         Assertions.assertEquals("Appointment end time must be after start time", exception.getMessage());
     }
 
+    @Test
+    public void createAppointment_rejectsPastDate() {
+        Appointment appointment = new Appointment(
+                null,
+                LocalDate.now().minusDays(1),
+                LocalTime.of(10, 0),
+                null,
+                1L,
+                null);
+
+        AppointmentException exception = Assertions.assertThrows(
+                AppointmentException.class,
+                () -> appointmentManager.createAppointment(appointment));
+
+        Assertions.assertEquals("Appointment date cannot be in the past", exception.getMessage());
+        Mockito.verifyNoInteractions(appointmentRepository, serviceRepository);
+    }
+
     /**
      * Test of createAppointment method, of class AppointmentManager.
      */
@@ -174,13 +192,14 @@ public class AppointmentManagerTest {
 
     @Test
     public void updateAppointment_updatesEditableFieldsAndEndTime() {
+        LocalDate appointmentDate = LocalDate.now().plusDays(1);
         Mockito.when(serviceRepository.getServiceInstanceById(1L))
                 .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", true)));
         Mockito.when(serviceRepository.getDurationInMinutesByServiceInstanceId(1L))
                 .thenReturn(Optional.of(45));
         Mockito.when(appointmentRepository.isAvailable(
                 12L,
-                LocalDate.of(2026, 12, 20),
+                appointmentDate,
                 LocalTime.of(10, 30),
                 1L))
                 .thenReturn(true);
@@ -189,7 +208,7 @@ public class AppointmentManagerTest {
 
         Appointment updates = new Appointment(
                 12L,
-                LocalDate.of(2026, 12, 20),
+                appointmentDate,
                 LocalTime.of(10, 30),
                 null,
                 1L,
@@ -198,7 +217,7 @@ public class AppointmentManagerTest {
         Appointment updated = appointmentManager.updateAppointment(updates);
 
         Assertions.assertEquals(Long.valueOf(12), updated.id());
-        Assertions.assertEquals(LocalDate.of(2026, 12, 20), updated.date());
+        Assertions.assertEquals(appointmentDate, updated.date());
         Assertions.assertEquals(LocalTime.of(10, 30), updated.startTime());
         Assertions.assertEquals(LocalTime.of(11, 15), updated.endTime());
         Assertions.assertEquals(Long.valueOf(1), updated.serviceInstanceId());
@@ -209,20 +228,21 @@ public class AppointmentManagerTest {
 
     @Test
     public void updateAppointment_rejectsUnavailableSlot() {
+        LocalDate appointmentDate = LocalDate.now().plusDays(1);
         Mockito.when(serviceRepository.getServiceInstanceById(1L))
                 .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", true)));
         Mockito.when(serviceRepository.getDurationInMinutesByServiceInstanceId(1L))
                 .thenReturn(Optional.of(30));
         Mockito.when(appointmentRepository.isAvailable(
                 12L,
-                LocalDate.of(2026, 12, 20),
+                appointmentDate,
                 LocalTime.of(10, 30),
                 1L))
                 .thenReturn(false);
 
         Appointment updates = new Appointment(
                 12L,
-                LocalDate.of(2026, 12, 20),
+                appointmentDate,
                 LocalTime.of(10, 30),
                 null,
                 1L,
@@ -235,6 +255,24 @@ public class AppointmentManagerTest {
         Assertions.assertEquals("Appointment is not available", exception.getMessage());
         Mockito.verify(appointmentRepository, Mockito.never())
                 .editAppointment(ArgumentMatchers.any(Appointment.class));
+    }
+
+    @Test
+    public void updateAppointment_rejectsPastDate() {
+        Appointment updates = new Appointment(
+                12L,
+                LocalDate.now().minusDays(1),
+                LocalTime.of(10, 30),
+                null,
+                1L,
+                null);
+
+        AppointmentException exception = Assertions.assertThrows(
+                AppointmentException.class,
+                () -> appointmentManager.updateAppointment(updates));
+
+        Assertions.assertEquals("Appointment date cannot be in the past", exception.getMessage());
+        Mockito.verifyNoInteractions(appointmentRepository, serviceRepository);
     }
 
     //@Test
