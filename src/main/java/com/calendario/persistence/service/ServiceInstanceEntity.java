@@ -4,6 +4,7 @@
  */
 package com.calendario.persistence.service;
 
+import com.calendario.persistence.employee.EmployeeEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -32,6 +33,10 @@ public class ServiceInstanceEntity {
     @JoinColumn(name = "service_id", nullable = false)
     private ServiceEntity service;
 
+    @ManyToOne
+    @JoinColumn(name = "employee_id")
+    private EmployeeEntity employee;
+
     public Long getId() {
         return id;
     }
@@ -54,6 +59,14 @@ public class ServiceInstanceEntity {
 
     public void setService(ServiceEntity service) {
         this.service = service;
+    }
+
+    public EmployeeEntity getEmployee() {
+        return employee;
+    }
+
+    public void setEmployee(EmployeeEntity employee) {
+        this.employee = employee;
     }
     
     

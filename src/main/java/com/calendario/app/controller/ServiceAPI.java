@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import com.calendario.app.model.Service;
 import com.calendario.app.model.request.ServiceRequest;
 import com.calendario.app.model.request.ServiceStatusRequest;
+import com.calendario.app.model.request.ServiceInstanceRequest;
 import com.calendario.app.service.ServiceManager;
 import com.calendario.domain.model.ServiceInstance;
 
@@ -65,6 +66,15 @@ public class ServiceAPI {
     @Path("/instance")
     public List<ServiceInstance> getServices(@QueryParam("service-id") Long serviceId) {
         return serviceManager.findByServiceId(serviceId);
+    }
+
+    @PUT
+    @Path("/instance/{id}")
+    public Response editServiceInstance(@PathParam("id") Long id,
+            @Valid ServiceInstanceRequest request) {
+        return serviceManager.editServiceInstance(id, request.getEmployeeId(), request.getState())
+                .map(instance -> Response.ok(instance).build())
+                .orElse(Response.status(Response.Status.NOT_FOUND).build());
     }
 
     @GET
