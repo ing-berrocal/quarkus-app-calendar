@@ -82,7 +82,43 @@ public class AppointmentManager {
         return appointmentRepository.addAppointment(appointment);
     }
 
-    public Appointment updateAppointment(Appointment appointment, String status, String note) {
+    public Appointment updateAppointment(Appointment appointment) {
+        if (Objects.isNull(appointment.id())) {
+            throw new AppointmentException("Appointment ID is required");
+        }
+        if (Objects.isNull(appointment.startTime())) {
+            throw new AppointmentException("Appointment start time is required");
+        }
+        if (Objects.isNull(appointment.date())) {
+            throw new AppointmentException("Appointment date is required");
+        }
+
+        validateServiceInstance(appointment.serviceInstanceId());
+
+        Integer durationInMinutes = serviceRepository
+                .getDurationInMinutesByServiceInstanceId(appointment.serviceInstanceId())
+                .orElseThrow(() -> new AppointmentException("Service duration doesn't exist"));
+
+        Appointment updatedAppointment = new Appointment(
+                appointment.id(),
+                appointment.date(),
+                appointment.startTime(),
+                appointment.startTime().plusMinutes(durationInMinutes),
+                appointment.serviceInstanceId(),
+                null);
+
+        if (!appointmentRepository.isAvailable(
+                appointment.id(),
+                appointment.date(),
+                appointment.startTime(),
+                appointment.serviceInstanceId())) {
+            throw new AppointmentException("Appointment is not available");
+        }
+
+        return appointmentRepository.editAppointment(updatedAppointment);
+    }
+
+    public Appointment updateAppoimentStatus(Appointment appointment, String status, String note) {
         if (Objects.isNull(appointment.id())) {
             throw new AppointmentException("Appointment ID is required");
         }

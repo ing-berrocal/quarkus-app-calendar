@@ -79,6 +79,29 @@ public class AppointmentRepository {
     }
 
     @Transactional
+    public Appointment editAppointment(Appointment appointment) {
+        AppointmentEntity byId = appointmentRepository.findById(appointment.id());
+        if (byId == null) {
+            throw new com.calendario.app.exception.AppointmentException("Appointment doesn't exist");
+        }
+
+        byId.setServiceInstance(appointment.serviceInstanceId());
+        byId.setAppointmentDate(appointment.date());
+        byId.setAppointmentTime(appointment.startTime());
+        byId.setAppointmentTimeEnd(appointment.endTime());
+        byId.setUpdatedDate(LocalDateTime.now());
+        appointmentRepository.persistAndFlush(byId);
+
+        return new Appointment(
+                byId.getId(),
+                byId.getAppointmentDate(),
+                byId.getAppointmentTime(),
+                byId.getAppointmentTimeEnd(),
+                byId.getServiceInstance(),
+                byId.getCustomerId());
+    }
+
+    @Transactional
     public Appointment cancelAppointment(Appointment appointment) {
         return editStatus(appointment.id(), "C", "Appointment cancelled");
     }
@@ -88,6 +111,15 @@ public class AppointmentRepository {
         Parameters.with("queryDate", queryDate)
         .and("queryTime", queryTime) 
         .and("serviceInstanceId", serviceInstanceId)) == 0L;
+    }
+
+    public boolean isAvailable(Long appointmentId, LocalDate queryDate,
+            LocalTime queryTime, Long serviceInstanceId) {
+        return appointmentRepository.count("#Appointment.byCountDateExcludingId",
+        Parameters.with("queryDate", queryDate)
+        .and("queryTime", queryTime)
+        .and("serviceInstanceId", serviceInstanceId)
+        .and("appointmentId", appointmentId)) == 0L;
     }
 
     public int[] getAppointment(LocalDate queryDate, Optional<Long> serviceInstanceId){
