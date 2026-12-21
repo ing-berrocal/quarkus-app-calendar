@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import java.util.List;
+import java.util.Optional;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
@@ -161,5 +162,47 @@ class ServiceAPITest {
         .when().put("/service/status/1")
         .then()
             .statusCode(200);
+    }
+
+    @Test
+    void testEditServiceInstance_success() {
+        Mockito.when(serviceManager.editServiceInstance(1L, 7L, false))
+                .thenReturn(Optional.of(new ServiceInstance(1L, "John Doe", false)));
+
+        given().basePath("/api")
+        .contentType(ContentType.JSON)
+        .body("{\"employeeId\":7,\"state\":false}")
+        .when()
+        .put("/service/instance/1")
+        .then()
+            .statusCode(200)
+            .body("serviceInstanceId", equalTo(1))
+            .body("employeeName", equalTo("John Doe"))
+            .body("status", equalTo(false));
+    }
+
+    @Test
+    void testEditServiceInstance_notFound() {
+        Mockito.when(serviceManager.editServiceInstance(99L, 7L, true))
+                .thenReturn(Optional.empty());
+
+        given().basePath("/api")
+        .contentType(ContentType.JSON)
+        .body("{\"employeeId\":7,\"state\":true}")
+        .when()
+        .put("/service/instance/99")
+        .then()
+            .statusCode(404);
+    }
+
+    @Test
+    void testEditServiceInstance_invalidRequest() {
+        given().basePath("/api")
+        .contentType(ContentType.JSON)
+        .body("{\"employeeId\":7}")
+        .when()
+        .put("/service/instance/1")
+        .then()
+            .statusCode(400);
     }
 }

@@ -10,6 +10,7 @@ import com.calendario.domain.infrastructure.service.ServiceBeanImplementation;
 import com.calendario.domain.model.ServiceInstance;
 import com.calendario.app.model.Service;
 import java.util.List;
+import java.util.Optional;
 
 /**
  *
@@ -47,6 +48,10 @@ public class ServiceManager {
 
     public Service changeState(Long id, boolean state) {
         return serviceBeanImplementation.changeState(id, state);
+    }
+
+    public Optional<ServiceInstance> editServiceInstance(Long id, Long employeeId, Boolean state) {
+        return serviceBeanImplementation.editServiceInstance(id, employeeId, state);
     }
     
 }

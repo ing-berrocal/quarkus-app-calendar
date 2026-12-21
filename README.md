@@ -18,6 +18,38 @@ availability checks continue to consider appointments in every status.
 The database is expected to contain enum names; legacy `A`/`C` values are not
 converted by the application.
 
+## Service availability rules
+
+Availability rules are managed at `/service/{serviceId}/availability-rules`:
+`GET` lists rules, `POST` creates one, `PUT /{ruleId}` replaces one, and
+`DELETE /{ruleId}` removes one. A rule applies to one date or repeats weekly.
+For example, block a one-off time range with:
+
+```json
+{
+  "recurrenceType": "DATE",
+  "date": "2026-12-25",
+  "startTime": "13:00",
+  "endTime": "14:30"
+}
+```
+
+Use `"recurrenceType": "WEEKLY"` with `"dayOfWeek": "MONDAY"` for a weekly
+rule. Omit both `startTime` and `endTime` to block the full day. Time ranges
+must include both values and the start must be earlier than the end.
+
+Global rules apply to every service and use `/availability-rules/global` with
+the same `GET`, `POST`, `PUT /{ruleId}`, and `DELETE /{ruleId}` operations. A
+global rule is exclusive for its applicability day: creation or update returns
+HTTP 409 if any global or service rule already applies, and service rules cannot
+be added for a day covered by a global rule. Weekly global rules reserve every
+occurrence of that weekday, including date-specific rules falling on it.
+
+The schedule returns blocked slots with `count: 0`; overlapping service rules
+are combined. Rules do not cancel or change appointments already created, but
+availability checks prevent new or updated appointments from using blocked
+times.
+
 If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
 
 

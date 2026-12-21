@@ -37,6 +37,30 @@ create table public.service(
 -- alter table public.service add column code varchar(50) unique;
 -- alter table public.service add column state boolean not null default true;
 
+create table public.service_availability_rule(
+    id serial not null,
+    service_id int,
+    recurrence_type varchar(10) not null,
+    specific_date date,
+    day_of_week varchar(9),
+    start_time time without time zone,
+    end_time time without time zone,
+    CONSTRAINT PK_SERVICE_AVAILABILITY_RULE primary key(id),
+    CONSTRAINT FK_SERVICE_AVAILABILITY_RULE_SERVICE
+        FOREIGN KEY(service_id) REFERENCES public.service(id) ON DELETE CASCADE,
+    CONSTRAINT CK_SERVICE_AVAILABILITY_RULE_RECURRENCE CHECK (
+        (recurrence_type = 'DATE' AND specific_date IS NOT NULL AND day_of_week IS NULL)
+        OR (recurrence_type = 'WEEKLY' AND specific_date IS NULL AND day_of_week IS NOT NULL)
+    ),
+    CONSTRAINT CK_SERVICE_AVAILABILITY_RULE_TIME_RANGE CHECK (
+        (start_time IS NULL AND end_time IS NULL)
+        OR (start_time IS NOT NULL AND end_time IS NOT NULL AND start_time < end_time)
+    )
+);
+-- Para bases existentes sin esta tabla, ejecutar la sentencia CREATE TABLE de arriba.
+-- Si la tabla ya existe con service_id obligatorio:
+-- alter table public.service_availability_rule alter column service_id drop not null;
+
 --drop table public.service_instance;
 create table public.service_instance(
     id serial not null,       
