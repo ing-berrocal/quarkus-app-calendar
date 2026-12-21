@@ -15,7 +15,8 @@ public record AppointmentView(
                 String email,
                 String telephoneNumber,
                 String serviceName,
-                boolean confirmed) {
+                boolean confirmed,
+                AppointmentStatus status) {
 
                             static DateTimeFormatter formatter12Hour = DateTimeFormatter.ofPattern("hh:mm a");
 

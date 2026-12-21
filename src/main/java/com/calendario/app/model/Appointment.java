@@ -17,8 +17,14 @@ public record Appointment
         LocalTime startTime,
         LocalTime endTime,
         Long serviceInstanceId,
-        Long customerId
+        Long customerId,
+        AppointmentStatus status
         ){
+
+    public Appointment(Long id, LocalDate date, LocalTime startTime, LocalTime endTime,
+            Long serviceInstanceId, Long customerId) {
+        this(id, date, startTime, endTime, serviceInstanceId, customerId, null);
+    }
 
     public LocalTime time() {
         return startTime;

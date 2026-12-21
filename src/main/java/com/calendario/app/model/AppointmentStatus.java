@@ -2,7 +2,11 @@ package com.calendario.app.model;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(
+        description = "Appointment status, returned as a Spanish description. New appointments are Creada.",
+        enumeration = {"Creada", "Confirmada", "Cancelada", "No presentado", "Atendida"})
 public enum AppointmentStatus {
     CREATED("Creada"),
     CONFIRMED("Confirmada"),
@@ -20,6 +24,10 @@ public enum AppointmentStatus {
     @JsonValue
     public String getDescripcion() {
         return descripcion;
+    }
+
+    public boolean isActive() {
+        return this == CREATED || this == CONFIRMED;
     }
 
     @JsonCreator

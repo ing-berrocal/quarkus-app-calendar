@@ -5,28 +5,103 @@
 package com.calendario.app.controller;
 
 import com.calendario.app.model.Appointment;
+import com.calendario.app.model.AppointmentStatus;
 import com.calendario.app.model.AppointmentView;
 import com.calendario.app.model.request.AppointmentRequest;
-import io.quarkus.test.common.http.TestHTTPEndpoint;
+import com.calendario.app.service.AppointmentManager;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import static io.restassured.RestAssured.given;
 import io.vertx.core.json.JsonObject;
 import jakarta.ws.rs.core.Response;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.hamcrest.Matchers.equalTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 /**
  *
  * @author ITPB-RH
  */
 @QuarkusTest
-@TestHTTPEndpoint(AppointmentAPI.class)
 public class AppointmentAPITest {
+
+    @InjectMock
+    AppointmentManager appointmentManager;
+
+    @Test
+    public void openApiDocumentsAppointmentStatusValues() throws Exception {
+        String document = given().accept("application/json")
+                .when().get("/q/openapi?format=json")
+                .then().statusCode(200).extract().asString();
+        JsonNode root = new ObjectMapper().readTree(document);
+        JsonNode schemas = root.path("components").path("schemas");
+        JsonNode requestStatuses = schemas.path("AppointmentStatusRequest").path("properties").path("status").path("enum");
+        JsonNode responseStatuses = schemas.path("AppointmentStatus").path("enum");
+        Set<String> requestValues = StreamSupport.stream(requestStatuses.spliterator(), false)
+                .map(JsonNode::asText).collect(Collectors.toSet());
+        Set<String> responseValues = StreamSupport.stream(responseStatuses.spliterator(), false)
+                .map(JsonNode::asText).collect(Collectors.toSet());
+        assertEquals(AppointmentStatus.values().length * 2, requestValues.size());
+        assertEquals(AppointmentStatus.values().length, responseValues.size());
+        for (AppointmentStatus status : AppointmentStatus.values()) {
+            assertTrue(requestValues.contains(status.name()));
+            assertTrue(requestValues.contains(status.getDescripcion()));
+            assertTrue(responseValues.contains(status.getDescripcion()));
+        }
+        assertEquals("#/components/schemas/Appointment",
+                root.path("paths").path("/api/appointment/edit-status").path("put").path("responses")
+                        .path("200").path("content").path("application/json").path("schema").path("$ref").asText());
+        assertEquals("#/components/schemas/AppointmentStatus",
+                schemas.path("Appointment").path("properties").path("status").path("$ref").asText());
+        assertEquals("#/components/schemas/AppointmentStatus",
+                schemas.path("AppointmentView").path("properties").path("status").path("$ref").asText());
+    }
+
+    @Test
+    public void addAppointmentReturnsCreatedStatus() {
+        when(appointmentManager.createAppointment(any(Appointment.class))).thenReturn(
+                new Appointment(1L, null, LocalTime.of(10, 0), LocalTime.of(10, 30),
+                        1L, null, AppointmentStatus.CREATED));
+        given().basePath("/api/appointment").contentType("application/json")
+                .body("{\"requestDate\":\"" + LocalDate.now().plusDays(1)
+                        + "\",\"requestTime\":\"10:00\",\"serviceInstanceId\":1}")
+                .when().post("/add")
+                .then().statusCode(201).body("status", equalTo("Creada"));
+    }
+
+    @Test
+    public void editStatusReturnsUpdatedStatus() {
+        when(appointmentManager.updateAppoimentStatus(any(Appointment.class), eq("CONFIRMED"), eq("Confirmed")))
+                .thenReturn(new Appointment(1L, null, LocalTime.of(10, 0), LocalTime.of(10, 30),
+                        1L, null, AppointmentStatus.CONFIRMED));
+        given().basePath("/api/appointment").contentType("application/json")
+                .body("{\"appointmentId\":1,\"status\":\"CONFIRMED\",\"note\":\"Confirmed\"}")
+                .when().put("/edit-status")
+                .then().statusCode(200).body("status", equalTo("Confirmada"));
+    }
+
+    @Test
+    public void editStatusRequiresNote() {
+        given().basePath("/api/appointment").contentType("application/json")
+                .body("{\"appointmentId\":1,\"status\":\"CONFIRMED\",\"note\":\" \"}")
+                .when().put("/edit-status")
+                .then().statusCode(400);
+    }
     
     public AppointmentAPITest() {
     }
