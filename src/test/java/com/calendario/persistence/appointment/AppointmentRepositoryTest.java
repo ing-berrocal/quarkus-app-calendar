@@ -69,6 +69,7 @@ class AppointmentRepositoryTest {
         AppointmentEntity entity = new AppointmentEntity();
         entity.setId(12L);
         entity.setStatus("CREATED");
+        entity.setAppointmentDate(LocalDate.now());
         when(appointments.findById(12L)).thenReturn(entity);
 
         Appointment result = repository.editStatus(12L, AppointmentStatus.CONFIRMED, "Confirmed");
@@ -89,10 +90,41 @@ class AppointmentRepositoryTest {
     }
 
     @Test
+    void rejectsStatusChangeForPastAppointment() {
+        AppointmentEntity entity = new AppointmentEntity();
+        entity.setId(12L);
+        entity.setStatus("CREATED");
+        entity.setAppointmentDate(LocalDate.now().minusDays(1));
+        when(appointments.findById(12L)).thenReturn(entity);
+
+        assertThrows(AppointmentException.class,
+                () -> repository.editStatus(12L, AppointmentStatus.CANCELLED, "Cancelled"));
+
+        assertEquals("CREATED", entity.getStatus());
+        verify(history, never()).persistAndFlush(any(AppointmentStatusHistoryEntity.class));
+    }
+
+    @Test
     void rejectsChangesToMissingAppointment() {
         assertThrows(AppointmentException.class,
                 () -> repository.editStatus(99L, AppointmentStatus.CANCELLED, "Cancelled"));
         verify(history, never()).persistAndFlush(any(AppointmentStatusHistoryEntity.class));
+    }
+
+    @Test
+    void rejectsReschedulingPastAppointment() {
+        LocalDate pastDate = LocalDate.now().minusDays(1);
+        AppointmentEntity entity = new AppointmentEntity();
+        entity.setId(12L);
+        entity.setAppointmentDate(pastDate);
+        when(appointments.findById(12L)).thenReturn(entity);
+
+        assertThrows(AppointmentException.class,
+                () -> repository.editAppointment(new Appointment(
+                        12L, LocalDate.now().plusDays(1), LocalTime.of(10, 0),
+                        LocalTime.of(10, 30), 1L, null)));
+
+        assertEquals(pastDate, entity.getAppointmentDate());
     }
 
     @Test

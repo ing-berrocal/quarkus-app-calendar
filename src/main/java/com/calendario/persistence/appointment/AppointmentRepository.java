@@ -62,6 +62,10 @@ public class AppointmentRepository {
             throw new AppointmentException("Appointment doesn't exist");
         }
 
+        if (byId.getAppointmentDate().isBefore(LocalDate.now())) {
+            throw new AppointmentException("Appointment date cannot be in the past");
+        }
+
         if (byId.getStatus().equals(status.name())) {
             throw new AppointmentException("Appointment already has this status");
         }
@@ -88,6 +92,10 @@ public class AppointmentRepository {
         AppointmentEntity byId = appointmentRepository.findById(appointment.id());
         if (byId == null) {
             throw new AppointmentException("Appointment doesn't exist");
+        }
+
+        if (byId.getAppointmentDate().isBefore(LocalDate.now())) {
+            throw new AppointmentException("Appointment date cannot be in the past");
         }
 
         byId.setServiceInstance(appointment.serviceInstanceId());
