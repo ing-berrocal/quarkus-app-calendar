@@ -54,6 +54,12 @@ public class ServiceRepository  {
                 .map(ServiceEntity::getDurationInMinute);
     }
 
+    public Optional<Long> getServiceIdByServiceInstanceId(Long id) {
+        return serviceInstanceRepository.findByIdOptional(id)
+                .map(ServiceInstanceEntity::getService)
+                .map(ServiceEntity::getId);
+    }
+  
     @Transactional
     public Optional<ServiceInstance> editServiceInstance(Long id, Long employeeId, Boolean state) {
         var instance = serviceInstanceRepository.findByIdOptional(id);
