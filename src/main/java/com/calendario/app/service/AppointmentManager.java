@@ -8,6 +8,7 @@ import java.util.Optional;
 import com.calendario.app.exception.AppointmentException;
 import com.calendario.app.interceptor.Logged;
 import com.calendario.app.model.Appointment;
+import com.calendario.app.model.AppointmentStatus;
 import com.calendario.app.model.AppointmentView;
 import com.calendario.app.model.Customer;
 import com.calendario.domain.model.ServiceInstance;
@@ -123,8 +124,10 @@ public class AppointmentManager {
             throw new AppointmentException("Appointment ID is required");
         }
 
-        String normalizedStatus = status == null ? null : status.trim().toUpperCase();
-        if (!"A".equals(normalizedStatus) && !"C".equals(normalizedStatus)) {
+        AppointmentStatus newStatus;
+        try {
+            newStatus = AppointmentStatus.fromValue(status == null ? null : status.trim());
+        } catch (IllegalArgumentException e) {
             throw new AppointmentException("Invalid appointment status");
         }
 
@@ -132,7 +135,7 @@ public class AppointmentManager {
             throw new AppointmentException("Appointment status note is required");
         }
 
-        return appointmentRepository.editStatus(appointment.id(), normalizedStatus, note.trim());
+        return appointmentRepository.editStatus(appointment.id(), newStatus, note.trim());
     }
 
     private ServiceInstance validateServiceInstance(Long serviceInstanceId) {

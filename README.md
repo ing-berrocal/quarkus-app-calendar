@@ -2,6 +2,22 @@
 
 This project uses Quarkus, the Supersonic Subatomic Java Framework.
 
+## Appointment status
+
+New appointments are saved as `CREATED`. `PUT /appointment/edit-status` accepts
+`appointmentId`, a required `status`, and a required `note`. Status can be an
+enum name or its Spanish description: `CREATED`/`Creada`,
+`CONFIRMED`/`Confirmada`, `CANCELLED`/`Cancelada`, `NO_SHOW`/`No presentado`,
+or `ATTENDED`/`Atendida`. Changes to the same status are rejected; successful
+changes are recorded in the status history.
+
+Appointment responses include `status` as the Spanish description. Calendar
+responses retain `confirmed`, which is true for `CREATED` and `CONFIRMED`.
+Those two statuses count as active for customer and schedule queries. Exact
+availability checks continue to consider appointments in every status.
+The database is expected to contain enum names; legacy `A`/`C` values are not
+converted by the application.
+
 If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
 
 

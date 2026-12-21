@@ -8,7 +8,9 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import com.calendario.app.model.Appointment;
+import com.calendario.app.model.AppointmentStatus;
 import com.calendario.app.model.AppointmentView;
+import com.calendario.app.exception.AppointmentException;
 import com.calendario.persistence.service.ServiceInstanceEntityRepository;
 
 import io.quarkus.panache.common.Parameters;
@@ -18,7 +20,10 @@ import jakarta.transaction.Transactional;
 
 @ApplicationScoped
 public class AppointmentRepository {
-    
+
+    private static final List<String> ACTIVE_STATUSES = List.of(
+            AppointmentStatus.CREATED.name(), AppointmentStatus.CONFIRMED.name());
+
     @Inject
     private AppointmentEntityRepository appointmentRepository;
     
@@ -43,46 +48,46 @@ public class AppointmentRepository {
         appointmentEntity.setAppointmentDate(appointment.date());
         appointmentEntity.setAppointmentTime(appointment.startTime());
         appointmentEntity.setAppointmentTimeEnd(appointment.endTime());
-        appointmentEntity.setStatus("A");
+        appointmentEntity.setStatus(AppointmentStatus.CREATED.name());
 
         appointmentRepository.persistAndFlush(appointmentEntity);
 
-        return new Appointment(appointmentEntity.getId(),null,appointmentEntity.getAppointmentTime(),appointmentEntity.getAppointmentTimeEnd(),appointmentEntity.getServiceInstance(),appointmentEntity.getCustomerId());
+        return toAppointment(appointmentEntity, false);
     }
 
     @Transactional
-    public Appointment editStatus(Long appointmentId, String status, String note) {
+    public Appointment editStatus(Long appointmentId, AppointmentStatus status, String note) {
         AppointmentEntity byId = appointmentRepository.findById(appointmentId);
         if (byId == null) {
-            throw new com.calendario.app.exception.AppointmentException("Appointment doesn't exist");
+            throw new AppointmentException("Appointment doesn't exist");
         }
 
-        if (byId.getStatus().equals(status)) {
-            throw new com.calendario.app.exception.AppointmentException("Appointment already has this status");
+        if (byId.getStatus().equals(status.name())) {
+            throw new AppointmentException("Appointment already has this status");
         }
 
         String previousStatus = byId.getStatus();
         LocalDateTime changedAt = LocalDateTime.now();
-        byId.setStatus(status);
+        byId.setStatus(status.name());
         byId.setUpdatedDate(changedAt);
         appointmentRepository.persistAndFlush(byId);
 
         AppointmentStatusHistoryEntity history = new AppointmentStatusHistoryEntity();
         history.setAppointmentId(byId.getId());
         history.setPreviousStatus(previousStatus);
-        history.setNewStatus(status);
+        history.setNewStatus(status.name());
         history.setNote(note);
         history.setChangedAt(changedAt);
         appointmentStatusHistoryRepository.persistAndFlush(history);
 
-        return new Appointment(byId.getId(),null,byId.getAppointmentTime(),byId.getAppointmentTimeEnd(),byId.getServiceInstance(),byId.getCustomerId());
+        return toAppointment(byId, false);
     }
 
     @Transactional
     public Appointment editAppointment(Appointment appointment) {
         AppointmentEntity byId = appointmentRepository.findById(appointment.id());
         if (byId == null) {
-            throw new com.calendario.app.exception.AppointmentException("Appointment doesn't exist");
+            throw new AppointmentException("Appointment doesn't exist");
         }
 
         byId.setServiceInstance(appointment.serviceInstanceId());
@@ -92,18 +97,12 @@ public class AppointmentRepository {
         byId.setUpdatedDate(LocalDateTime.now());
         appointmentRepository.persistAndFlush(byId);
 
-        return new Appointment(
-                byId.getId(),
-                byId.getAppointmentDate(),
-                byId.getAppointmentTime(),
-                byId.getAppointmentTimeEnd(),
-                byId.getServiceInstance(),
-                byId.getCustomerId());
+        return toAppointment(byId, true);
     }
 
     @Transactional
     public Appointment cancelAppointment(Appointment appointment) {
-        return editStatus(appointment.id(), "C", "Appointment cancelled");
+        return editStatus(appointment.id(), AppointmentStatus.CANCELLED, "Appointment cancelled");
     }
 
     public boolean isAvailable(LocalDate queryDate, LocalTime queryTime, Long serviceInstanceId) {
@@ -131,11 +130,7 @@ public class AppointmentRepository {
 
     public List<AppointmentView> getAppointmentList(LocalDate queryDate, Optional<Long> serviceId, Optional<Long> serviceInstanceId){
         return getStreamAppointment(queryDate, serviceId, serviceInstanceId)
-        .map(a->new AppointmentView(a.getId(),
-        a.getAppointmentDate(),
-        a.getAppointmentTime(),a.getAppointmentTimeEnd(),a.getServiceInstance(),
-        a.getCustomerId(),a.getFullname(),a.getEmail(),a.getTelephoneNumber(),a.getServiceDescription(),
-        a.getStatus().equals("A")))
+        .map(a -> toAppointmentView(a, true))
         .toList();
     }
     
@@ -144,9 +139,7 @@ public class AppointmentRepository {
         return appointmentViewRepository.list("#AppointmentView.byRangeDate",Parameters.with("initDate", initDate)
         .and("endDate", endDate))
         .stream()
-        .map(a->new AppointmentView(a.getId(),a.getAppointmentDate(),a.getAppointmentTime(),a.getAppointmentTimeEnd(),a.getServiceInstance(),
-        null,a.getFullname(),a.getEmail(),a.getTelephoneNumber(),a.getServiceDescription(),
-        true))
+        .map(a -> toAppointmentView(a, false))
         .toList();
     }
 
@@ -156,7 +149,7 @@ public class AppointmentRepository {
         )
         .or(()->serviceInstanceId.map(s->
             appointmentViewRepository.list("#AppointmentView.byStatus",Parameters.with("queryDate", queryDate).and("serviceInstance", s)
-            .and("status", "A"))
+            .and("statuses", ACTIVE_STATUSES))
         )).orElseGet(()->
             appointmentViewRepository.list("#AppointmentView.byDate",Parameters.with("queryDate", queryDate))
         )
@@ -172,17 +165,32 @@ public class AppointmentRepository {
         
         Long serviceId = serviceInstance.get().getService().getId();
         
-        long count = appointmentRepository.find(
-            "SELECT COUNT(a) FROM AppointmentEntity a " +
-            "WHERE a.customerId = :customerId " +
+        long count = appointmentRepository.count(
+            "FROM AppointmentEntity a WHERE a.customerId = :customerId " +
             "AND a.serviceInstance IN (" +
             "  SELECT si.id FROM ServiceInstanceEntity si WHERE si.service.id = :serviceId" +
             ") " +
-            "AND a.status = 'A'",
+            "AND a.status IN :statuses",
             Parameters.with("customerId", customerId).and("serviceId", serviceId)
-        ).count();
+                    .and("statuses", ACTIVE_STATUSES)
+        );
         
         return count > 0;
+    }
+
+    private Appointment toAppointment(AppointmentEntity entity, boolean includeDate) {
+        return new Appointment(entity.getId(), includeDate ? entity.getAppointmentDate() : null, entity.getAppointmentTime(),
+                entity.getAppointmentTimeEnd(), entity.getServiceInstance(), entity.getCustomerId(),
+                AppointmentStatus.valueOf(entity.getStatus()));
+    }
+
+    private AppointmentView toAppointmentView(AppointmentViewEntity entity, boolean includeCustomerId) {
+        AppointmentStatus status = AppointmentStatus.valueOf(entity.getStatus());
+        return new AppointmentView(entity.getId(), entity.getAppointmentDate(), entity.getAppointmentTime(),
+                entity.getAppointmentTimeEnd(), entity.getServiceInstance(),
+                includeCustomerId ? entity.getCustomerId() : null,
+                entity.getFullname(), entity.getEmail(), entity.getTelephoneNumber(), entity.getServiceDescription(),
+                status.isActive(), status);
     }
 
 }

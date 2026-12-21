@@ -14,6 +14,10 @@ import com.calendario.app.model.request.AppointmentRequest;
 import com.calendario.app.model.request.AppointmentStatusRequest;
 import com.calendario.app.service.AppointmentManager;
 
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -65,6 +69,9 @@ public class AppointmentAPI {
 
     @POST
     @Path("/add")
+    @APIResponse(responseCode = "201", description = "Appointment created",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON,
+                    schema = @Schema(implementation = Appointment.class)))
     public Response addAppointment(@Valid AppointmentRequest appointmentRequest) {
 
         Appointment appointment = new Appointment(0L, 
@@ -81,6 +88,9 @@ public class AppointmentAPI {
 
     @POST
     @Path("/add-with-time-range")
+    @APIResponse(responseCode = "201", description = "Appointment created",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON,
+                    schema = @Schema(implementation = Appointment.class)))
     public Response addAppointmentWithTimeRange(@Valid AppointmentRequest appointmentRequest) {
 
         Appointment appointment = new Appointment(0L, 
@@ -97,6 +107,9 @@ public class AppointmentAPI {
 
     @PUT
     @Path("/edit/{id}")
+    @APIResponse(responseCode = "200", description = "Appointment updated",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON,
+                    schema = @Schema(implementation = Appointment.class)))
     public Response editAppointment(@PathParam("id") Long id,
             @Valid AppointmentRequest appointmentRequest) {
 
@@ -114,6 +127,9 @@ public class AppointmentAPI {
 
     @PUT
     @Path("/edit-status")
+    @APIResponse(responseCode = "200", description = "Appointment status updated",
+            content = @Content(mediaType = MediaType.APPLICATION_JSON,
+                    schema = @Schema(implementation = Appointment.class)))
     public Response editAppointmentStatus(@Valid AppointmentStatusRequest appointmentRequest) {
 
         Appointment appointment = new Appointment(appointmentRequest.getAppointmentId(),null,null,null,null,null);

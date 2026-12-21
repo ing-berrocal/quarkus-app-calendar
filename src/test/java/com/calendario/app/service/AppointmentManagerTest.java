@@ -6,6 +6,7 @@ package com.calendario.app.service;
 
 import com.calendario.app.exception.AppointmentException;
 import com.calendario.app.model.Appointment;
+import com.calendario.app.model.AppointmentStatus;
 import com.calendario.domain.model.ServiceInstance;
 import com.calendario.persistence.appointment.AppointmentRepository;
 import com.calendario.persistence.service.ServiceRepository;
@@ -128,14 +129,24 @@ public class AppointmentManagerTest {
     @Test
     public void updateAppoimentStatus_editsStatusAndIncludesNote() {
         Appointment appointment = new Appointment(12L, null, null, null, null, null);
-        Mockito.when(appointmentRepository.editStatus(12L, "C", "Customer cancelled"))
+        Mockito.when(appointmentRepository.editStatus(12L, AppointmentStatus.CANCELLED, "Customer cancelled"))
                 .thenReturn(appointment);
 
         Appointment updated = appointmentManager.updateAppoimentStatus(
-                appointment, " c ", " Customer cancelled ");
+                appointment, " cancelled ", " Customer cancelled ");
 
         Assertions.assertEquals(Long.valueOf(12), updated.id());
-        Mockito.verify(appointmentRepository).editStatus(12L, "C", "Customer cancelled");
+        Mockito.verify(appointmentRepository).editStatus(12L, AppointmentStatus.CANCELLED, "Customer cancelled");
+    }
+
+    @Test
+    public void updateAppoimentStatus_acceptsEveryEnumNameAndDescription() {
+        Appointment appointment = new Appointment(12L, null, null, null, null, null);
+        for (AppointmentStatus status : AppointmentStatus.values()) {
+            appointmentManager.updateAppoimentStatus(appointment, status.name(), "note");
+            appointmentManager.updateAppoimentStatus(appointment, status.getDescripcion(), "note");
+            Mockito.verify(appointmentRepository, Mockito.times(2)).editStatus(12L, status, "note");
+        }
     }
 
     @Test
@@ -147,6 +158,18 @@ public class AppointmentManagerTest {
                 () -> appointmentManager.updateAppoimentStatus(appointment, "X", "Invalid status"));
 
         Assertions.assertEquals("Invalid appointment status", exception.getMessage());
+        Assertions.assertThrows(AppointmentException.class,
+                () -> appointmentManager.updateAppoimentStatus(appointment, "A", "note"));
+        Assertions.assertThrows(AppointmentException.class,
+                () -> appointmentManager.updateAppoimentStatus(appointment, null, "note"));
+    }
+
+    @Test
+    public void updateAppoimentStatus_rejectsBlankNote() {
+        Appointment appointment = new Appointment(12L, null, null, null, null, null);
+        Assertions.assertThrows(AppointmentException.class,
+                () -> appointmentManager.updateAppoimentStatus(appointment, "CREATED", " "));
+        Mockito.verifyNoInteractions(appointmentRepository);
     }
 
     @Test

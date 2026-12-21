@@ -19,7 +19,7 @@ import jakarta.persistence.Table;
         @NamedQuery(name = "AppointmentView.byServiceId", query = "from AppointmentViewEntity where appointmentDate = :queryDate AND serviceId = :serviceId"),
         @NamedQuery(name = "AppointmentView.byRangeDate", query = "from AppointmentViewEntity where appointmentDate BETWEEN :initDate AND :endDate"),
         @NamedQuery(name = "AppointmentView.byCountDate", query = "select count(*) from AppointmentViewEntity where appointmentDate = :queryDate AND appointmentTime = :queryTime AND serviceInstance = :serviceInstanceId"),
-        @NamedQuery(name = "AppointmentView.byStatus", query = "from AppointmentViewEntity where appointmentDate = :queryDate AND serviceInstance = :serviceInstance AND status = :status")
+        @NamedQuery(name = "AppointmentView.byStatus", query = "from AppointmentViewEntity where appointmentDate = :queryDate AND serviceInstance = :serviceInstance AND status in :statuses")
 })
 @Table(name = "view_appointment", schema = "public")
 public class AppointmentViewEntity {
