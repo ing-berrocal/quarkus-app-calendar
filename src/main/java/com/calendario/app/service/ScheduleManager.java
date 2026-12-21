@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.calendario.app.model.Service;
+import com.calendario.app.model.ServiceAvailabilityRule;
 import com.calendario.app.model.response.ScheduleResponse;
 import com.calendario.domain.infrastructure.service.ServiceBeanImplementation;
 import com.calendario.domain.model.ServiceInstance;
@@ -35,6 +36,9 @@ public class ScheduleManager {
 
     @Inject
     private ServiceBeanImplementation serviceBeanImplementation;
+
+    @Inject
+    private ServiceAvailabilityRuleManager availabilityRuleManager;
     
     @ConfigProperty(name="schedule.config.hour.init.minutes")
     private int timeInit;
@@ -45,8 +49,8 @@ public class ScheduleManager {
 
 
     public boolean isAvailable(LocalDate queryDate, LocalTime queryTime, Long serviceInstanceId) {
-        // TODO Auto-generated method stub
-        return appointmentRepository.isAvailable(queryDate, queryTime, serviceInstanceId);
+        return appointmentRepository.isAvailable(queryDate, queryTime, serviceInstanceId)
+                && availabilityRuleManager.isAvailableForServiceInstance(queryDate, queryTime, serviceInstanceId);
     }
 
     public Tuple[] getScheduleAvailable(LocalDate queryDate, Long serviceId) {
@@ -56,7 +60,7 @@ public class ScheduleManager {
         Service serviceById = serviceBeanImplementation.getService(serviceId);
         List<ServiceInstance> serviceInstances = serviceBeanImplementation.getInstanceService(serviceId);
 
-        return getScheduleAvailable(queryDate,serviceById,serviceInstances);
+        return getScheduleAvailable(queryDate, serviceById, serviceInstances);
     }
     
     public Tuple[] getScheduleInstanceAvailable(LocalDate queryDate, Long serviceId,Long serviceInstanceId) {
@@ -70,12 +74,14 @@ public class ScheduleManager {
         ServiceInstance findServiceInstanceOrError = serviceInstances.stream()
         .filter(t -> t.serviceInstanceId().equals(serviceInstanceId)).findAny().orElseThrow(()-> new RuntimeException("Service Instance not found"));
 
-        return getScheduleAvailable(queryDate,serviceById,List.of(findServiceInstanceOrError));
+        return getScheduleAvailable(queryDate, serviceById, List.of(findServiceInstanceOrError));
         
     }
 
     public Tuple[] getScheduleAvailable(LocalDate queryDate,Service serviceById,List<ServiceInstance> serviceInstances) {
 
+        List<ServiceAvailabilityRule> availabilityRules =
+                availabilityRuleManager.findApplicableRules(serviceById.serviceId(), queryDate);
         TreeSet<Tuple> treeSet = new TreeSet<>(combinedComparator);
 
         // Es un dia habil
@@ -103,6 +109,14 @@ public class ScheduleManager {
             getAvailableHoursService(si,
                     tupleFromService, queryDate);
         }
+
+        tupleFromService.replaceAll((time, tuple) -> availabilityRules.stream()
+                .anyMatch(rule -> rule.blocks(
+                        queryDate,
+                        LocalTime.ofSecondOfDay(time * 60L),
+                        LocalTime.ofSecondOfDay(time * 60L).plusMinutes(tuple.durationInMinutes())))
+                        ? tuple.inactive()
+                        : tuple);
 
         treeSet.addAll(tupleFromService.values());
 

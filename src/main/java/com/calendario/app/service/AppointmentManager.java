@@ -1,6 +1,7 @@
 package com.calendario.app.service;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -31,6 +32,9 @@ public class AppointmentManager {
 
     @Inject
     private AppointmentRepository appointmentRepository;
+
+    @Inject
+    private ServiceAvailabilityRuleManager availabilityRuleManager;
 
     public List<AppointmentView> getAppointment(LocalDate queryDate,Optional<Long> serviceId){
 
@@ -78,7 +82,15 @@ public class AppointmentManager {
             }
         }
 
-        if(!appointmentRepository.isAvailable(appointment.date(), appointment.startTime(), appointment.serviceInstanceId())){
+        if (!appointmentRepository.isAvailable(
+                appointment.date(),
+                appointment.startTime(),
+                appointment.serviceInstanceId())
+                || !availabilityRuleManager.isAvailableForServiceInstance(
+                        appointment.date(),
+                        appointment.startTime(),
+                        appointment.endTime(),
+                        appointment.serviceInstanceId())) {
             throw new AppointmentException("Appointment is not available");
         }
 
@@ -116,7 +128,12 @@ public class AppointmentManager {
                 appointment.id(),
                 appointment.date(),
                 appointment.startTime(),
-                appointment.serviceInstanceId())) {
+                appointment.serviceInstanceId())
+                || !availabilityRuleManager.isAvailableForServiceInstance(
+                        appointment.date(),
+                        appointment.startTime(),
+                        updatedAppointment.endTime(),
+                        appointment.serviceInstanceId())) {
             throw new AppointmentException("Appointment is not available");
         }
 

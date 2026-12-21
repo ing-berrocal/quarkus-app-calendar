@@ -49,6 +49,12 @@ public class ServiceRepository  {
                 .map(ServiceInstanceEntity::getService)
                 .map(ServiceEntity::getDurationInMinute);
     }
+
+    public Optional<Long> getServiceIdByServiceInstanceId(Long id) {
+        return serviceInstanceRepository.findByIdOptional(id)
+                .map(ServiceInstanceEntity::getService)
+                .map(ServiceEntity::getId);
+    }
     
     @Transactional 
     public Service createService(Service serviceModel) {

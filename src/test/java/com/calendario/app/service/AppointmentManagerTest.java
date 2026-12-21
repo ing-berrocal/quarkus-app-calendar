@@ -41,6 +41,9 @@ public class AppointmentManagerTest {
 
     @InjectMock
     ServiceRepository serviceRepository;
+
+    @InjectMock
+    ServiceAvailabilityRuleManager availabilityRuleManager;
     
     @BeforeAll
     public static void setUpClass() {
@@ -52,6 +55,12 @@ public class AppointmentManagerTest {
     
     @BeforeEach
     public void setUp() {
+        Mockito.when(availabilityRuleManager.isAvailableForServiceInstance(
+                ArgumentMatchers.any(LocalDate.class),
+                ArgumentMatchers.any(LocalTime.class),
+                ArgumentMatchers.any(LocalTime.class),
+                ArgumentMatchers.anyLong()))
+                .thenReturn(true);
     }
     
     @AfterEach
@@ -142,6 +151,39 @@ public class AppointmentManagerTest {
         Appointment created = appointmentManager.createAppointment(appointment);
 
         Assertions.assertEquals(LocalTime.of(10, 30), created.endTime());
+    }
+
+    @Test
+    public void createAppointment_rejectsTimeBlockedByAvailabilityRule() {
+        Mockito.when(serviceRepository.getServiceInstanceById(1L))
+                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", true)));
+        Mockito.when(appointmentRepository.isAvailable(
+                ArgumentMatchers.any(LocalDate.class),
+                ArgumentMatchers.any(LocalTime.class),
+                ArgumentMatchers.eq(1L)))
+                .thenReturn(true);
+        Mockito.when(availabilityRuleManager.isAvailableForServiceInstance(
+                ArgumentMatchers.any(LocalDate.class),
+                ArgumentMatchers.any(LocalTime.class),
+                ArgumentMatchers.any(LocalTime.class),
+                ArgumentMatchers.eq(1L)))
+                .thenReturn(false);
+
+        Appointment appointment = new Appointment(
+                null,
+                LocalDate.now(),
+                LocalTime.of(10, 0),
+                LocalTime.of(10, 30),
+                1L,
+                null);
+
+        AppointmentException exception = Assertions.assertThrows(
+                AppointmentException.class,
+                () -> appointmentManager.createAppointment(appointment));
+
+        Assertions.assertEquals("Appointment is not available", exception.getMessage());
+        Mockito.verify(appointmentRepository, Mockito.never())
+                .addAppointment(ArgumentMatchers.any(Appointment.class));
     }
 
     @Test
