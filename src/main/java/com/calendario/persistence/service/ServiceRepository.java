@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import com.calendario.app.model.Service;
 import com.calendario.domain.model.ServiceInstance;
+import com.calendario.persistence.employee.EmployeeRepository;
 
 
 @ApplicationScoped
@@ -24,6 +25,9 @@ public class ServiceRepository  {
 
     @Inject
     private ServiceInstanceEntityRepository serviceInstanceRepository; 
+
+    @Inject
+    private EmployeeRepository employeeRepository;
 
     public Optional<Service> getServiceById(Long id){
         return serviceRepository.findByIdOptional(id)
@@ -54,6 +58,29 @@ public class ServiceRepository  {
         return serviceInstanceRepository.findByIdOptional(id)
                 .map(ServiceInstanceEntity::getService)
                 .map(ServiceEntity::getId);
+    }
+  
+    @Transactional
+    public Optional<ServiceInstance> editServiceInstance(Long id, Long employeeId, Boolean state) {
+        var instance = serviceInstanceRepository.findByIdOptional(id);
+        if (instance.isEmpty()) {
+            return Optional.empty();
+        }
+
+        var employee = employeeRepository.findByIdOptional(employeeId);
+        if (employee.isEmpty()) {
+            return Optional.empty();
+        }
+
+        ServiceInstanceEntity entity = instance.get();
+        entity.setEmployee(employee.get());
+        entity.setState(state);
+        serviceInstanceRepository.persistAndFlush(entity);
+
+        return Optional.of(new ServiceInstance(
+                entity.getId(),
+                employee.get().getFullName(),
+                entity.getState()));
     }
     
     @Transactional 
