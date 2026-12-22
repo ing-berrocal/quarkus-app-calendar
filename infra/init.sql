@@ -66,12 +66,22 @@ create table public.service_instance(
     id serial not null,       
     service_id int not null,
     employee_id int,
-    state boolean not null,
+    state varchar(10) not null default 'ACTIVE',
     CONSTRAINT PK_SERVICE_INSTANCE primary key(id),
     CONSTRAINT fk_service_instance
         FOREIGN KEY(service_id) 
-        REFERENCES public.service(id)
+        REFERENCES public.service(id),
+    CONSTRAINT CK_SERVICE_INSTANCE_STATE
+        CHECK (state IN ('ACTIVE', 'INACTIVE', 'ALLOW'))
 );
+
+-- Migracion para bases existentes con state boolean:
+-- alter table public.service_instance
+--     alter column state type varchar(10)
+--     using case when state then 'ACTIVE' else 'INACTIVE' end;
+-- alter table public.service_instance alter column state set default 'ACTIVE';
+-- alter table public.service_instance add constraint CK_SERVICE_INSTANCE_STATE
+--     check (state in ('ACTIVE', 'INACTIVE', 'ALLOW'));
 
 --drop table public.employee;
 create table public.employee(

@@ -4,8 +4,11 @@
  */
 package com.calendario.persistence.service;
 
+import com.calendario.app.model.ServiceInstanceState;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -25,8 +28,9 @@ public class ViewServiceInstanceEntity {
     @Column(name = "id", nullable = false) 
     private Long id;   
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "state", nullable = false)
-    private Boolean state;
+    private ServiceInstanceState state;
     
     @Column(name = "full_name")
     private String employeeName;
@@ -43,11 +47,11 @@ public class ViewServiceInstanceEntity {
         this.id = id;
     }
 
-    public Boolean getState() {
+    public ServiceInstanceState getState() {
         return state;
     }
 
-    public void setState(Boolean state) {
+    public void setState(ServiceInstanceState state) {
         this.state = state;
     }
 

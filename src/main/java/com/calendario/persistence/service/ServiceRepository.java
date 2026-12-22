@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import com.calendario.app.model.Service;
+import com.calendario.app.model.ServiceInstanceState;
 import com.calendario.domain.model.ServiceInstance;
 import com.calendario.persistence.employee.EmployeeRepository;
 
@@ -45,7 +46,10 @@ public class ServiceRepository  {
 
     public Optional<ServiceInstance> getServiceInstanceById(Long id){
         return serviceInstanceRepository.findByIdOptional(id)
-                .map(f->new ServiceInstance(f.getId(),null,null));
+                .map(f -> new ServiceInstance(
+                        f.getId(),
+                        f.getEmployee() == null ? null : f.getEmployee().getFullName(),
+                        f.getState()));
     }
 
     public Optional<Integer> getDurationInMinutesByServiceInstanceId(Long id) {
@@ -61,7 +65,7 @@ public class ServiceRepository  {
     }
   
     @Transactional
-    public Optional<ServiceInstance> editServiceInstance(Long id, Long employeeId, Boolean state) {
+    public Optional<ServiceInstance> editServiceInstance(Long id, Long employeeId, ServiceInstanceState state) {
         var instance = serviceInstanceRepository.findByIdOptional(id);
         if (instance.isEmpty()) {
             return Optional.empty();
@@ -98,7 +102,7 @@ public class ServiceRepository  {
         for(int i=0;i<serviceModel.serviceConcurrency();i++){
             var si = new ServiceInstanceEntity();
             si.setService(serviceEntity);
-            si.setState(Boolean.TRUE);
+            si.setState(ServiceInstanceState.ACTIVE);
             list.add(si);
         }
         
