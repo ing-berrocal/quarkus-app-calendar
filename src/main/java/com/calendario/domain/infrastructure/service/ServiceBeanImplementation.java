@@ -8,6 +8,7 @@ import java.util.List;
 
 import com.calendario.app.interceptor.Logged;
 import com.calendario.app.model.Service;
+import com.calendario.app.model.ServiceInstanceState;
 import com.calendario.domain.model.ServiceInstance;
 import java.util.Optional;
 
@@ -47,7 +48,7 @@ public class ServiceBeanImplementation {
                 .orElseThrow(() -> new RuntimeException("Service not found"));
     }
 
-    public Optional<ServiceInstance> editServiceInstance(Long id, Long employeeId, Boolean state) {
+    public Optional<ServiceInstance> editServiceInstance(Long id, Long employeeId, ServiceInstanceState state) {
         return serviceRepository.editServiceInstance(id, employeeId, state);
     }
     

@@ -7,6 +7,7 @@ package com.calendario.app.service;
 import com.calendario.app.exception.AppointmentException;
 import com.calendario.app.model.Appointment;
 import com.calendario.app.model.AppointmentStatus;
+import com.calendario.app.model.ServiceInstanceState;
 import com.calendario.domain.model.ServiceInstance;
 import com.calendario.persistence.appointment.AppointmentRepository;
 import com.calendario.persistence.service.ServiceRepository;
@@ -129,7 +130,7 @@ public class AppointmentManagerTest {
     @Test
     public void createAppointment_setsEndTimeFromServiceDuration() {
         Mockito.when(serviceRepository.getServiceInstanceById(1L))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", true)));
+                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", ServiceInstanceState.ACTIVE)));
         Mockito.when(serviceRepository.getDurationInMinutesByServiceInstanceId(1L))
                 .thenReturn(Optional.of(30));
         Mockito.when(appointmentRepository.isAvailable(
@@ -156,7 +157,7 @@ public class AppointmentManagerTest {
     @Test
     public void createAppointment_rejectsTimeBlockedByAvailabilityRule() {
         Mockito.when(serviceRepository.getServiceInstanceById(1L))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", true)));
+                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", ServiceInstanceState.ACTIVE)));
         Mockito.when(appointmentRepository.isAvailable(
                 ArgumentMatchers.any(LocalDate.class),
                 ArgumentMatchers.any(LocalTime.class),
@@ -236,7 +237,7 @@ public class AppointmentManagerTest {
     public void updateAppointment_updatesEditableFieldsAndEndTime() {
         LocalDate appointmentDate = LocalDate.now().plusDays(1);
         Mockito.when(serviceRepository.getServiceInstanceById(1L))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", true)));
+                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", ServiceInstanceState.ACTIVE)));
         Mockito.when(serviceRepository.getDurationInMinutesByServiceInstanceId(1L))
                 .thenReturn(Optional.of(45));
         Mockito.when(appointmentRepository.isAvailable(
@@ -272,7 +273,7 @@ public class AppointmentManagerTest {
     public void updateAppointment_rejectsUnavailableSlot() {
         LocalDate appointmentDate = LocalDate.now().plusDays(1);
         Mockito.when(serviceRepository.getServiceInstanceById(1L))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", true)));
+                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", ServiceInstanceState.ACTIVE)));
         Mockito.when(serviceRepository.getDurationInMinutesByServiceInstanceId(1L))
                 .thenReturn(Optional.of(30));
         Mockito.when(appointmentRepository.isAvailable(

@@ -9,6 +9,7 @@ import java.util.Optional;
 import com.calendario.app.model.AvailabilityRuleRecurrence;
 import com.calendario.app.model.Service;
 import com.calendario.app.model.ServiceAvailabilityRule;
+import com.calendario.app.model.ServiceInstanceState;
 import com.calendario.domain.infrastructure.service.ServiceBeanImplementation;
 import com.calendario.domain.model.ServiceInstance;
 import com.calendario.persistence.appointment.AppointmentRepository;
@@ -43,7 +44,7 @@ class ScheduleManagerTest {
     void getScheduleAvailable_blocksSlotsOverlappingRecurringTimeRange() {
         LocalDate monday = LocalDate.of(2025, 10, 20);
         Service service = new Service(3L, "Test", "Test service", 30, 1);
-        ServiceInstance instance = new ServiceInstance(8L, "Employee", true);
+        ServiceInstance instance = new ServiceInstance(8L, "Employee", ServiceInstanceState.ACTIVE);
         ServiceAvailabilityRule rule = new ServiceAvailabilityRule(
                 1L,
                 3L,
@@ -69,7 +70,7 @@ class ScheduleManagerTest {
     void getScheduleAvailable_blocksEverySlotForSpecificFullDayRule() {
         LocalDate blockedDate = LocalDate.of(2025, 12, 25);
         Service service = new Service(3L, "Test", "Test service", 30, 1);
-        ServiceInstance instance = new ServiceInstance(8L, "Employee", true);
+        ServiceInstance instance = new ServiceInstance(8L, "Employee", ServiceInstanceState.ACTIVE);
         ServiceAvailabilityRule rule = new ServiceAvailabilityRule(
                 2L,
                 3L,
@@ -96,7 +97,7 @@ class ScheduleManagerTest {
     void getScheduleAvailable_appliesGlobalRuleToService() {
         LocalDate blockedDate = LocalDate.of(2025, 12, 25);
         Service service = new Service(3L, "Test", "Test service", 30, 1);
-        ServiceInstance instance = new ServiceInstance(8L, "Employee", true);
+        ServiceInstance instance = new ServiceInstance(8L, "Employee", ServiceInstanceState.ACTIVE);
         ServiceAvailabilityRule globalRule = new ServiceAvailabilityRule(
                 12L,
                 null,
