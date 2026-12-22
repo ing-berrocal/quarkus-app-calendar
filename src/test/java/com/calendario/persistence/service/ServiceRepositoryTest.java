@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import com.calendario.persistence.employee.EmployeeEntity;
 import com.calendario.persistence.employee.EmployeeRepository;
+import com.calendario.app.model.ServiceInstanceState;
 
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.component.QuarkusComponentTest;
@@ -31,7 +32,7 @@ class ServiceRepositoryTest {
     void editServiceInstanceUpdatesEmployeeAndStatus() {
         ServiceInstanceEntity instance = new ServiceInstanceEntity();
         instance.setId(1L);
-        instance.setState(true);
+        instance.setState(ServiceInstanceState.ACTIVE);
 
         EmployeeEntity employee = new EmployeeEntity();
         employee.setId(7L);
@@ -40,11 +41,11 @@ class ServiceRepositoryTest {
         when(serviceInstances.findByIdOptional(1L)).thenReturn(Optional.of(instance));
         when(employees.findByIdOptional(7L)).thenReturn(Optional.of(employee));
 
-        var result = repository.editServiceInstance(1L, 7L, false);
+        var result = repository.editServiceInstance(1L, 7L, ServiceInstanceState.INACTIVE);
 
         assertTrue(result.isPresent());
         assertEquals("John Doe", result.get().employeeName());
-        assertEquals(false, result.get().status());
+        assertEquals(ServiceInstanceState.INACTIVE, result.get().status());
         assertEquals(employee, instance.getEmployee());
         verify(serviceInstances).persistAndFlush(instance);
     }
@@ -52,12 +53,12 @@ class ServiceRepositoryTest {
     @Test
     void editServiceInstanceReturnsEmptyWhenInstanceOrEmployeeIsMissing() {
         when(serviceInstances.findByIdOptional(99L)).thenReturn(Optional.empty());
-        assertTrue(repository.editServiceInstance(99L, 7L, true).isEmpty());
+        assertTrue(repository.editServiceInstance(99L, 7L, ServiceInstanceState.ACTIVE).isEmpty());
 
         ServiceInstanceEntity instance = new ServiceInstanceEntity();
         instance.setId(1L);
         when(serviceInstances.findByIdOptional(1L)).thenReturn(Optional.of(instance));
         when(employees.findByIdOptional(99L)).thenReturn(Optional.empty());
-        assertTrue(repository.editServiceInstance(1L, 99L, true).isEmpty());
+        assertTrue(repository.editServiceInstance(1L, 99L, ServiceInstanceState.ACTIVE).isEmpty());
     }
 }

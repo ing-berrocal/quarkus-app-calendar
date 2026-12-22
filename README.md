@@ -20,6 +20,30 @@ converted by the application.
 
 ## Service availability rules
 
+## Service instance state
+
+Service instances use `ACTIVE`, `INACTIVE`, or `ALLOW` as their state. The
+`PUT /api/service/instance/{id}` request accepts these enum names case-insensitively:
+
+```json
+{
+  "employeeId": 7,
+  "state": "ALLOW"
+}
+```
+
+Responses expose the enum name as `status`. Existing PostgreSQL installations
+with a boolean `service_instance.state` column can migrate it with:
+
+```sql
+alter table public.service_instance
+    alter column state type varchar(10)
+    using case when state then 'ACTIVE' else 'INACTIVE' end;
+alter table public.service_instance alter column state set default 'ACTIVE';
+alter table public.service_instance add constraint CK_SERVICE_INSTANCE_STATE
+    check (state in ('ACTIVE', 'INACTIVE', 'ALLOW'));
+```
+
 Availability rules are managed at `/service/{serviceId}/availability-rules`:
 `GET` lists rules, `POST` creates one, `PUT /{ruleId}` replaces one, and
 `DELETE /{ruleId}` removes one. A rule applies to one date or repeats weekly.

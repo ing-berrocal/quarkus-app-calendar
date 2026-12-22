@@ -1,5 +1,8 @@
 package com.calendario.app.model.request;
 
+import com.calendario.app.model.ServiceInstanceState;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
 import jakarta.validation.constraints.NotNull;
 
 public class ServiceInstanceRequest {
@@ -8,7 +11,8 @@ public class ServiceInstanceRequest {
     private Long employeeId;
 
     @NotNull
-    private Boolean state;
+    @Schema(description = "Service instance state", enumeration = {"ACTIVE", "INACTIVE", "ALLOW"}, example = "ACTIVE")
+    private ServiceInstanceState state;
 
     public Long getEmployeeId() {
         return employeeId;
@@ -18,11 +22,11 @@ public class ServiceInstanceRequest {
         this.employeeId = employeeId;
     }
 
-    public Boolean getState() {
+    public ServiceInstanceState getState() {
         return state;
     }
 
-    public void setState(Boolean state) {
+    public void setState(ServiceInstanceState state) {
         this.state = state;
     }
 }

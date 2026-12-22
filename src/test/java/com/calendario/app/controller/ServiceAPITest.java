@@ -5,6 +5,7 @@
 package com.calendario.app.controller;
 
 import com.calendario.app.model.Service;
+import com.calendario.app.model.ServiceInstanceState;
 import com.calendario.app.model.request.ServiceRequest;
 import com.calendario.app.service.ServiceManager;
 import com.calendario.domain.model.ServiceInstance;
@@ -60,7 +61,7 @@ class ServiceAPITest {
     void testGetServicesByInstance() {
 
         Long serviceId = 1L;
-        var instance = new ServiceInstance(serviceId,"Employee1",Boolean.TRUE);
+        var instance = new ServiceInstance(serviceId,"Employee1",ServiceInstanceState.ACTIVE);
         Mockito.when(serviceManager.findByServiceId(serviceId)).thenReturn(List.of(instance));
 
         given().basePath("/api")
@@ -166,29 +167,29 @@ class ServiceAPITest {
 
     @Test
     void testEditServiceInstance_success() {
-        Mockito.when(serviceManager.editServiceInstance(1L, 7L, false))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "John Doe", false)));
+        Mockito.when(serviceManager.editServiceInstance(1L, 7L, ServiceInstanceState.INACTIVE))
+                .thenReturn(Optional.of(new ServiceInstance(1L, "John Doe", ServiceInstanceState.INACTIVE)));
 
         given().basePath("/api")
         .contentType(ContentType.JSON)
-        .body("{\"employeeId\":7,\"state\":false}")
+        .body("{\"employeeId\":7,\"state\":\"INACTIVE\"}")
         .when()
         .put("/service/instance/1")
         .then()
             .statusCode(200)
             .body("serviceInstanceId", equalTo(1))
             .body("employeeName", equalTo("John Doe"))
-            .body("status", equalTo(false));
+            .body("status", equalTo("INACTIVE"));
     }
 
     @Test
     void testEditServiceInstance_notFound() {
-        Mockito.when(serviceManager.editServiceInstance(99L, 7L, true))
+        Mockito.when(serviceManager.editServiceInstance(99L, 7L, ServiceInstanceState.ACTIVE))
                 .thenReturn(Optional.empty());
 
         given().basePath("/api")
         .contentType(ContentType.JSON)
-        .body("{\"employeeId\":7,\"state\":true}")
+        .body("{\"employeeId\":7,\"state\":\"ACTIVE\"}")
         .when()
         .put("/service/instance/99")
         .then()
@@ -200,6 +201,32 @@ class ServiceAPITest {
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body("{\"employeeId\":7}")
+        .when()
+        .put("/service/instance/1")
+        .then()
+            .statusCode(400);
+    }
+
+    @Test
+    void testEditServiceInstance_allowState() {
+        Mockito.when(serviceManager.editServiceInstance(1L, 7L, ServiceInstanceState.ALLOW))
+                .thenReturn(Optional.of(new ServiceInstance(1L, "John Doe", ServiceInstanceState.ALLOW)));
+
+        given().basePath("/api")
+        .contentType(ContentType.JSON)
+        .body("{\"employeeId\":7,\"state\":\"ALLOW\"}")
+        .when()
+        .put("/service/instance/1")
+        .then()
+            .statusCode(200)
+            .body("status", equalTo("ALLOW"));
+    }
+
+    @Test
+    void testEditServiceInstance_invalidState() {
+        given().basePath("/api")
+        .contentType(ContentType.JSON)
+        .body("{\"employeeId\":7,\"state\":\"UNKNOWN\"}")
         .when()
         .put("/service/instance/1")
         .then()

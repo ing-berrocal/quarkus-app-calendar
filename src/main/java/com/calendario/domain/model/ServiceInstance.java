@@ -4,9 +4,11 @@
  */
 package com.calendario.domain.model;
 
+import com.calendario.app.model.ServiceInstanceState;
+
 /**
  *
  * @author ITPB-RH
  */
-public record ServiceInstance(Long serviceInstanceId, String employeeName, Boolean status) {
+public record ServiceInstance(Long serviceInstanceId, String employeeName, ServiceInstanceState status) {
 }
