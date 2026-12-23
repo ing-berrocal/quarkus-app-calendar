@@ -12,6 +12,8 @@ import java.util.List;
 
 import com.calendario.app.exception.AppointmentException;
 import com.calendario.app.model.AppointmentStatistics;
+import com.calendario.app.model.AppointmentDailyStatistics;
+import com.calendario.persistence.appointment.AppointmentDailyCount;
 import com.calendario.persistence.appointment.AppointmentMonthlyCount;
 import com.calendario.persistence.appointment.AppointmentRepository;
 
@@ -67,6 +69,42 @@ class AppointmentStatisticsManagerTest {
         for (String[] filter : invalid) {
             assertThrows(AppointmentException.class,
                     () -> manager.getStatistics(filter[0], filter[1], filter[2]));
+        }
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void dailyCountsIncludeEmptyDaysAndLeapDayInOrder() {
+        LocalDate start = LocalDate.of(2024, 2, 1);
+        LocalDate end = LocalDate.of(2024, 2, 29);
+        when(repository.getDailyCounts(start, end)).thenReturn(List.of(
+                new AppointmentDailyCount(end, 3),
+                new AppointmentDailyCount(start, 2)));
+
+        List<AppointmentDailyStatistics> result = manager.getDailyStatistics("2", "2024");
+        assertEquals(29, result.size());
+        assertEquals(new AppointmentDailyStatistics(1, 2), result.get(0));
+        assertEquals(new AppointmentDailyStatistics(2, 0), result.get(1));
+        assertEquals(new AppointmentDailyStatistics(29, 3), result.get(28));
+        verify(repository).getDailyCounts(start, end);
+    }
+
+    @Test
+    void dailyCountsDefaultToCurrentYear() {
+        YearMonth selected = YearMonth.of(LocalDate.now().getYear(), 4);
+        when(repository.getDailyCounts(selected.atDay(1), selected.atEndOfMonth())).thenReturn(List.of());
+        assertEquals(30, manager.getDailyStatistics("4", null).size());
+        verify(repository).getDailyCounts(selected.atDay(1), selected.atEndOfMonth());
+    }
+
+    @Test
+    void dailyCountsRejectInvalidMonthAndYear() {
+        String[][] invalid = {
+            {null, null}, {"0", null}, {"13", null}, {"x", null},
+            {"1", ""}, {"1", "x"}, {"1", "0"}, {"1", "10000"}
+        };
+        for (String[] filter : invalid) {
+            assertThrows(AppointmentException.class, () -> manager.getDailyStatistics(filter[0], filter[1]));
         }
         verifyNoInteractions(repository);
     }

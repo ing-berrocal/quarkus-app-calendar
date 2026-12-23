@@ -10,6 +10,7 @@ import java.time.YearMonth;
 import java.util.List;
 
 import com.calendario.persistence.appointment.AppointmentMonthlyCount;
+import com.calendario.persistence.appointment.AppointmentDailyCount;
 import com.calendario.persistence.appointment.AppointmentRepository;
 
 import io.quarkus.test.InjectMock;
@@ -74,6 +75,34 @@ class AppointmentStatisticsAPITest {
                 .body("paths.'/api/statics/appoinment'.get.parameters.name",
                         hasItems("month", "startDate", "endDate"))
                 .body("paths.'/api/statics/appoinment'.get.responses.'200'.content.'application/json'.schema.type",
+                        equalTo("array"));
+    }
+
+    @Test
+    void returnsDailyCountsForTheSelectedMonth() {
+        LocalDate start = LocalDate.of(2024, 2, 1);
+        LocalDate end = LocalDate.of(2024, 2, 29);
+        when(repository.getDailyCounts(start, end)).thenReturn(List.of(new AppointmentDailyCount(end, 2)));
+        given().queryParam("month", 2).queryParam("year", 2024)
+                .when().get("/api/statics/appoinment/daily")
+                .then().statusCode(200)
+                .body("size()", equalTo(29))
+                .body("[0].day", equalTo(1))
+                .body("[0].count", equalTo(0))
+                .body("[28].day", equalTo(29))
+                .body("[28].count", equalTo(2));
+    }
+
+    @Test
+    void dailyEndpointRejectsInvalidFiltersAndIsDocumented() {
+        given().when().get("/api/statics/appoinment/daily").then().statusCode(400);
+        given().queryParam("month", 13).when().get("/api/statics/appoinment/daily").then().statusCode(400);
+        given().queryParam("month", 2).queryParam("year", "bad")
+                .when().get("/api/statics/appoinment/daily").then().statusCode(400);
+        given().accept("application/json").when().get("/q/openapi?format=json")
+                .then().statusCode(200)
+                .body("paths.'/api/statics/appoinment/daily'.get.parameters.name", hasItems("month", "year"))
+                .body("paths.'/api/statics/appoinment/daily'.get.responses.'200'.content.'application/json'.schema.type",
                         equalTo("array"));
     }
 }
