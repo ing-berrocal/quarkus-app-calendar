@@ -48,12 +48,14 @@ public class ServiceAvailabilityRuleRepository {
                         date,
                         date.getDayOfWeek())
                         .list());
-        applicableRules.addAll(ruleRepository.find(
-                "service.id = ?1 and (specificDate = ?2 or dayOfWeek = ?3)",
-                serviceId,
-                date,
-                date.getDayOfWeek())
-                .list());
+        if (serviceId != null) {
+            applicableRules.addAll(ruleRepository.find(
+                    "service.id = ?1 and (specificDate = ?2 or dayOfWeek = ?3)",
+                    serviceId,
+                    date,
+                    date.getDayOfWeek())
+                    .list());
+        }
         return applicableRules.stream()
                 .map(this::toModel)
                 .toList();

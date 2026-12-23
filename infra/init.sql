@@ -97,7 +97,8 @@ drop table public.appointment_status_history;
 drop table public.appointment;
 create table public.appointment(
     id serial not null,       
-    service_instance int not null,
+    service_id int,
+    employee_id int,
 	customer_id int,
 	created_date timestamp without time zone not null,
 	appointment_date date not null,
@@ -105,7 +106,9 @@ create table public.appointment(
 	appointment_time_end time without time zone not null,
 	updated_date timestamp without time zone not null,
     status varchar(10) not null,
-    CONSTRAINT PK_appointment primary key(id)
+    CONSTRAINT PK_appointment primary key(id),
+    CONSTRAINT FK_appointment_service FOREIGN KEY(service_id) REFERENCES public.service(id),
+    CONSTRAINT FK_appointment_employee FOREIGN KEY(employee_id) REFERENCES public.employee(id)
 );
 
 create table public.appointment_status_history(
@@ -139,20 +142,19 @@ a.created_date,
 a.appointment_date,
 a.appointment_time,
 a.appointment_time_end,
-a.service_instance,
-ss.id as service_id,
+a.service_id,
+a.employee_id,
 ss.title as description, 
-t.id as customer_id,         c
+t.id as customer_id,
 t.fullname as customer_name,
 t.telephone_number as customer_telephone,
 t.email as customer_email,
 a.status,
 e.full_name as employee_name 
 from appointment a
-join service_instance si on si.id = a.service_instance 
-join service ss on ss.id = si.service_id
+left join service ss on ss.id = a.service_id
 left join tercero t on t.id = a.customer_id
-left join employee e on e.id = a.customer_id 
+left join employee e on e.id = a.employee_id
 order by a.appointment_date, a.appointment_time 
 );
 

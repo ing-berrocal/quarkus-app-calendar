@@ -17,9 +17,7 @@ import jakarta.persistence.Table;
 @NamedQueries({
         @NamedQuery(name = "AppointmentView.byDate", query = "from AppointmentViewEntity where appointmentDate = :queryDate"),
         @NamedQuery(name = "AppointmentView.byServiceId", query = "from AppointmentViewEntity where appointmentDate = :queryDate AND serviceId = :serviceId"),
-        @NamedQuery(name = "AppointmentView.byRangeDate", query = "from AppointmentViewEntity where appointmentDate BETWEEN :initDate AND :endDate"),
-        @NamedQuery(name = "AppointmentView.byCountDate", query = "select count(*) from AppointmentViewEntity where appointmentDate = :queryDate AND appointmentTime = :queryTime AND serviceInstance = :serviceInstanceId"),
-        @NamedQuery(name = "AppointmentView.byStatus", query = "from AppointmentViewEntity where appointmentDate = :queryDate AND serviceInstance = :serviceInstance AND status in :statuses")
+        @NamedQuery(name = "AppointmentView.byRangeDate", query = "from AppointmentViewEntity where appointmentDate BETWEEN :initDate AND :endDate")
 })
 @Table(name = "view_appointment", schema = "public")
 public class AppointmentViewEntity {
@@ -28,11 +26,11 @@ public class AppointmentViewEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "service_id", nullable = false)
+    @Column(name = "service_id")
     private Long serviceId;
 
-    @Column(name = "service_instance", nullable = false)
-    private Long serviceInstance;
+    @Column(name = "employee_id")
+    private Long employeeId;
 
     @Column(name = "created_date", nullable = false)
     private LocalDateTime createdDate;
@@ -85,12 +83,12 @@ public class AppointmentViewEntity {
         return serviceId;
     }
     
-    public Long getServiceInstance() {
-        return serviceInstance;
+    public Long getEmployeeId() {
+        return employeeId;
     }
 
-    public void setServiceInstance(Long serviceInstance) {
-        this.serviceInstance = serviceInstance;
+    public void setEmployeeId(Long employeeId) {
+        this.employeeId = employeeId;
     }
 
     public LocalDateTime getCreatedDate() {
