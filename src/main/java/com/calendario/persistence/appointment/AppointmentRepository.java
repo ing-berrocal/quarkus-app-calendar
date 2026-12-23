@@ -151,6 +151,20 @@ public class AppointmentRepository {
         .toList();
     }
 
+    public List<AppointmentMonthlyCount> getMonthlyCounts(LocalDate startDate, LocalDate endDate) {
+        return appointmentRepository.getEntityManager().createQuery(
+                "select new com.calendario.persistence.appointment.AppointmentMonthlyCount("
+                + "year(a.appointmentDate), month(a.appointmentDate), a.status, count(a)) "
+                + "from AppointmentEntity a "
+                + "where a.appointmentDate between :startDate and :endDate and a.status in :statuses "
+                + "group by year(a.appointmentDate), month(a.appointmentDate), a.status",
+                AppointmentMonthlyCount.class)
+                .setParameter("startDate", startDate)
+                .setParameter("endDate", endDate)
+                .setParameter("statuses", ACTIVE_STATUSES)
+                .getResultList();
+    }
+
     private Stream<AppointmentViewEntity> getStreamAppointment(LocalDate queryDate, Optional<Long> serviceId, Optional<Long> serviceInstanceId){
         return serviceId.map(id->
             appointmentViewRepository.list("#AppointmentView.byServiceId",Parameters.with("queryDate", queryDate).and("serviceId", id))

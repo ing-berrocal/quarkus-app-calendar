@@ -18,6 +18,35 @@ availability checks continue to consider appointments in every status.
 The database is expected to contain enum names; legacy `A`/`C` values are not
 converted by the application.
 
+## Appointment statistics
+
+`GET /api/statics/appoinment` returns monthly counts of appointments by their
+scheduled date and current status. `CONFIRMED` counts as `confirmed` and
+`CREATED` as `pending`; other statuses are excluded.
+
+Provide either `month` (1-12, in the server's current year) or both `startDate`
+and `endDate` in `YYYY-MM-DD` format. Range endpoints are inclusive; results are
+ordered by year and month, including months with zero counts. Partial months
+include only dates within the range. Invalid, missing, or combined filters
+return HTTP 400.
+
+For example, `GET /api/statics/appoinment?startDate=2026-01-15&endDate=2026-02-28`
+can return:
+
+```json
+[
+  {"year": 2026, "month": 1, "confirmed": 2, "pending": 1},
+  {"year": 2026, "month": 2, "confirmed": 0, "pending": 0}
+]
+```
+
+For a whole month, use `GET /api/statics/appoinment?month=1`.
+
+The optional `AppointmentStatisticsPostgresTest` requires a disposable
+PostgreSQL database: set `APPOINTMENT_STATISTICS_DB_URL` to its JDBC URL and use
+the test-only username and password `statistics_test`. **The test drops and
+recreates the schema**; never point it at a database containing useful data.
+
 ## Service availability rules
 
 ## Service instance state
