@@ -4,6 +4,22 @@ This project uses Quarkus, the Supersonic Subatomic Java Framework.
 
 ## Appointment status
 
+Appointment creation (`POST /api/appointment/add` and `/add-with-time-range`)
+and editing (`PUT /api/appointment/edit/{id}`) accept nullable `serviceId` and
+`employeeId` instead of `serviceInstanceId`. Each supplied ID must exist, but
+the employee need not be assigned to that service. `requestTimeEnd` is required
+without a service; otherwise it defaults to the service duration. An appointment
+without an employee blocks all instances of its service at its start time. An
+assigned employee is unavailable at that time across services. Calendar and
+appointment responses include `serviceId` and `employeeId`. Instances sharing
+the same employee can no longer be distinguished by an appointment and are
+therefore all treated as occupied for that employee.
+
+Before deploying against an existing PostgreSQL database, run
+`infra/migrate-appointment-service-employee.sql` once. It copies service and
+employee IDs from the existing instances, fails on missing references, and
+recreates the calendar view. The original instance identity is not retained.
+
 New appointments are saved as `CREATED`. `PUT /appointment/edit-status` accepts
 `appointmentId`, a required `status`, and a required `note`. Status can be an
 enum name or its Spanish description: `CREATED`/`Creada`,

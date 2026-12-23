@@ -53,13 +53,15 @@ class AppointmentRepositoryTest {
     @Test
     void createsAppointmentWithCreatedStatus() throws Exception {
         Appointment input = new Appointment(null, LocalDate.of(2026, 12, 21),
-                LocalTime.of(10, 0), LocalTime.of(10, 30), 1L, 2L);
+                LocalTime.of(10, 0), LocalTime.of(10, 30), 1L, 3L, 2L);
 
         Appointment result = repository.addAppointment(input);
 
         ArgumentCaptor<AppointmentEntity> saved = ArgumentCaptor.forClass(AppointmentEntity.class);
         verify(appointments).persistAndFlush(saved.capture());
         assertEquals("CREATED", saved.getValue().getStatus());
+        assertEquals(1L, saved.getValue().getServiceId());
+        assertEquals(3L, saved.getValue().getEmployeeId());
         assertEquals(AppointmentStatus.CREATED, result.status());
         assertEquals("Creada", new ObjectMapper().findAndRegisterModules().valueToTree(result).get("status").asText());
     }
@@ -122,7 +124,7 @@ class AppointmentRepositoryTest {
         assertThrows(AppointmentException.class,
                 () -> repository.editAppointment(new Appointment(
                         12L, LocalDate.now().plusDays(1), LocalTime.of(10, 0),
-                        LocalTime.of(10, 30), 1L, null)));
+                        LocalTime.of(10, 30), 1L, null, null)));
 
         assertEquals(pastDate, entity.getAppointmentDate());
     }
@@ -140,7 +142,7 @@ class AppointmentRepositoryTest {
         when(views.list(eq("#AppointmentView.byDate"), any(Parameters.class))).thenReturn(entries);
         when(views.list(eq("#AppointmentView.byRangeDate"), any(Parameters.class))).thenReturn(entries);
 
-        List<AppointmentView> daily = repository.getAppointmentList(date, Optional.empty(), Optional.empty());
+        List<AppointmentView> daily = repository.getAppointmentList(date, Optional.empty());
         List<AppointmentView> range = repository.getAppointmentList(date, date);
         for (int i = 0; i < AppointmentStatus.values().length; i++) {
             AppointmentStatus status = AppointmentStatus.values()[i];
@@ -155,16 +157,16 @@ class AppointmentRepositoryTest {
     @Test
     void scheduleAndCustomerQueriesUseActiveStatuses() {
         LocalDate date = LocalDate.of(2026, 12, 21);
-        repository.getAppointment(date, Optional.of(1L));
-        ArgumentCaptor<Parameters> scheduleParameters = ArgumentCaptor.forClass(Parameters.class);
-        verify(views).list(eq("#AppointmentView.byStatus"), scheduleParameters.capture());
-        assertEquals(List.of("CREATED", "CONFIRMED"), scheduleParameters.getValue().map().get("statuses"));
-
         ServiceEntity service = new ServiceEntity();
         service.setId(4L);
         ServiceInstanceEntity instance = new ServiceInstanceEntity();
         instance.setService(service);
         when(serviceInstances.findByIdOptional(1L)).thenReturn(Optional.of(instance));
+        repository.getAppointment(date, Optional.of(1L));
+        ArgumentCaptor<Parameters> scheduleParameters = ArgumentCaptor.forClass(Parameters.class);
+        verify(appointments).list(any(String.class), scheduleParameters.capture());
+        assertEquals(List.of("CREATED", "CONFIRMED"), scheduleParameters.getValue().map().get("statuses"));
+
         when(appointments.count(any(String.class), any(Parameters.class))).thenReturn(1L, 0L);
         assertTrue(repository.hasActiveAppointmentForService(2L, 1L));
         assertFalse(repository.hasActiveAppointmentForService(2L, 1L));

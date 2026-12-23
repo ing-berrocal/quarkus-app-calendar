@@ -16,10 +16,7 @@ import jakarta.persistence.Table;
 @Entity
 @NamedQueries({
     @NamedQuery(name = "Appointment.byDate", query = "from AppointmentEntity where appointmentDate = :queryDate"),
-    @NamedQuery(name = "Appointment.byRangeDate", query = "from AppointmentEntity where appointmentDate BETWEEN :initDate AND :endDate"),
-    @NamedQuery(name = "Appointment.byCountDate", query = "select count(*) from AppointmentEntity where appointmentDate = :queryDate AND appointmentTime = :queryTime AND serviceInstance = :serviceInstanceId"),
-    @NamedQuery(name = "Appointment.byCountDateExcludingId", query = "select count(*) from AppointmentEntity where id != :appointmentId AND appointmentDate = :queryDate AND appointmentTime = :queryTime AND serviceInstance = :serviceInstanceId"),
-    @NamedQuery(name = "Appointment.byStatus", query = "from AppointmentEntity where appointmentDate = :queryDate AND serviceInstance = :serviceInstance AND status = :status")
+    @NamedQuery(name = "Appointment.byRangeDate", query = "from AppointmentEntity where appointmentDate BETWEEN :initDate AND :endDate")
 })
 @Table(name = "appointment", schema = "public")
 public class AppointmentEntity {
@@ -28,8 +25,11 @@ public class AppointmentEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "service_instance", nullable = false)
-    private Long serviceInstance;
+    @Column(name = "service_id")
+    private Long serviceId;
+
+    @Column(name = "employee_id")
+    private Long employeeId;
 
     @Column(name = "customer_id")
     private Long customerId;
@@ -64,12 +64,20 @@ public class AppointmentEntity {
         this.id = id;
     }
 
-    public Long getServiceInstance() {
-        return serviceInstance;
+    public Long getServiceId() {
+        return serviceId;
     }
 
-    public void setServiceInstance(Long serviceInstance) {
-        this.serviceInstance = serviceInstance;
+    public void setServiceId(Long serviceId) {
+        this.serviceId = serviceId;
+    }
+
+    public Long getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(Long employeeId) {
+        this.employeeId = employeeId;
     }
 
     public Long getCustomerId() {
