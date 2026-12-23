@@ -236,4 +236,58 @@ class ServiceAPITest {
         .then()
             .statusCode(400);
     }
+
+    @Test
+    void testAddServiceInstance_success() {
+        Mockito.when(serviceManager.addServiceInstance(1L, 7L, ServiceInstanceState.ACTIVE))
+                .thenReturn(Optional.of(new ServiceInstance(
+                        10L, "John Doe", ServiceInstanceState.ACTIVE, 7L)));
+
+        given().basePath("/api")
+        .contentType(ContentType.JSON)
+        .body("{\"serviceId\":1,\"employeeId\":7,\"state\":\"ACTIVE\"}")
+        .when()
+        .post("/service/instance")
+        .then()
+            .statusCode(201)
+            .body("serviceInstanceId", equalTo(10))
+            .body("employee_id", equalTo(7))
+            .body("status", equalTo("ACTIVE"));
+    }
+
+    @Test
+    void testAddServiceInstance_notFound() {
+        Mockito.when(serviceManager.addServiceInstance(99L, 7L, ServiceInstanceState.ACTIVE))
+                .thenReturn(Optional.empty());
+
+        given().basePath("/api")
+        .contentType(ContentType.JSON)
+        .body("{\"serviceId\":99,\"employeeId\":7,\"state\":\"ACTIVE\"}")
+        .when()
+        .post("/service/instance")
+        .then()
+            .statusCode(404);
+    }
+
+    @Test
+    void testDeleteServiceInstance_success() {
+        Mockito.when(serviceManager.deleteServiceInstance(10L)).thenReturn(true);
+
+        given().basePath("/api")
+        .when()
+        .delete("/service/instance/10")
+        .then()
+            .statusCode(204);
+    }
+
+    @Test
+    void testDeleteServiceInstance_notFound() {
+        Mockito.when(serviceManager.deleteServiceInstance(99L)).thenReturn(false);
+
+        given().basePath("/api")
+        .when()
+        .delete("/service/instance/99")
+        .then()
+            .statusCode(404);
+    }
 }

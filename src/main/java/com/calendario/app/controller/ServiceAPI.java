@@ -25,6 +25,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -75,6 +76,31 @@ public class ServiceAPI {
         return serviceManager.editServiceInstance(id, request.getEmployeeId(), request.getState())
                 .map(instance -> Response.ok(instance).build())
                 .orElse(Response.status(Response.Status.NOT_FOUND).build());
+    }
+
+    @POST
+    @Path("/instance")
+    public Response addServiceInstance(
+            @Valid ServiceInstanceRequest request) {
+        if (request.getServiceId() == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+
+        return serviceManager.addServiceInstance(
+                        request.getServiceId(), request.getEmployeeId(), request.getState())
+                .map(instance -> Response.created(
+                        URI.create("/service/instance/" + instance.serviceInstanceId()))
+                        .entity(instance).build())
+                .orElse(Response.status(Response.Status.NOT_FOUND).build());
+    }
+
+    @DELETE
+    @Path("/instance/{id}")
+    public Response deleteServiceInstance(@PathParam("id") Long id) {
+        if (serviceManager.deleteServiceInstance(id)) {
+            return Response.noContent().build();
+        }
+        return Response.status(Response.Status.NOT_FOUND).build();
     }
 
     @GET

@@ -54,5 +54,21 @@ public class ServiceManager {
     public Optional<ServiceInstance> editServiceInstance(Long id, Long employeeId, ServiceInstanceState state) {
         return serviceBeanImplementation.editServiceInstance(id, employeeId, state);
     }
+
+    public Optional<ServiceInstance> addServiceInstance(Long serviceId, Long employeeId, ServiceInstanceState state) {
+        return serviceBeanImplementation.addServiceInstance(serviceId, employeeId, state);
+    }
+
+    public Optional<ServiceInstance> createServiceInstance(Long serviceId, Long employeeId, ServiceInstanceState state) {
+        return addServiceInstance(serviceId, employeeId, state);
+    }
+
+    public boolean deleteServiceInstance(Long id) {
+        return serviceBeanImplementation.deleteServiceInstance(id);
+    }
+
+    public boolean removeServiceInstance(Long id) {
+        return deleteServiceInstance(id);
+    }
     
 }

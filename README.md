@@ -77,6 +77,13 @@ Service instances use `ACTIVE`, `INACTIVE`, or `ALLOW` as their state. The
 }
 ```
 
+Create and delete instances with:
+
+- `POST /api/service/instance` with `serviceId`, `employeeId`, and `state` in the JSON body
+- `DELETE /api/service/instance/{id}`
+
+The request body also accepts `"serviceId"` for the query/body form.
+
 Responses expose the enum name as `status`. Existing PostgreSQL installations
 with a boolean `service_instance.state` column can migrate it with:
 

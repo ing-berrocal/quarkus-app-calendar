@@ -60,6 +60,67 @@ public class ServiceRepository  {
                 .map(ServiceEntity::getDurationInMinute);
     }
 
+    @Transactional
+    public Optional<ServiceInstance> createServiceInstance(
+            Long serviceId, Long employeeId, ServiceInstanceState state) {
+        var service = serviceRepository.findByIdOptional(serviceId);
+        if (service.isEmpty()) {
+            return Optional.empty();
+        }
+
+        var employee = employeeRepository.findByIdOptional(employeeId);
+        if (employee.isEmpty()) {
+            return Optional.empty();
+        }
+
+        ServiceInstanceEntity entity = new ServiceInstanceEntity();
+        entity.setService(service.get());
+        entity.setEmployee(employee.get());
+        entity.setState(state == null ? ServiceInstanceState.ACTIVE : state);
+        serviceInstanceRepository.persistAndFlush(entity);
+
+        ServiceEntity serviceEntity = service.get();
+        Integer concurrency = serviceEntity.getServiceConcurrency();
+        serviceEntity.setServiceConcurrency(concurrency == null ? 1 : concurrency + 1);
+        serviceRepository.persistAndFlush(serviceEntity);
+
+        return Optional.of(new ServiceInstance(
+                entity.getId(),
+                employee.get().getFullName(),
+                entity.getState(),
+                employee.get().getId()));
+    }
+
+    public Optional<ServiceInstance> addServiceInstance(
+            Long serviceId, Long employeeId, ServiceInstanceState state) {
+        return createServiceInstance(serviceId, employeeId, state);
+    }
+
+    @Transactional
+    public boolean deleteServiceInstance(Long id) {
+        var instance = serviceInstanceRepository.findByIdOptional(id);
+        if (instance.isEmpty()) {
+            return false;
+        }
+
+        ServiceEntity serviceEntity = instance.get().getService();
+        serviceInstanceRepository.delete(instance.get());
+
+        if (serviceEntity != null) {
+            Integer concurrency = serviceEntity.getServiceConcurrency();
+            serviceEntity.setServiceConcurrency(concurrency == null
+                    ? 0
+                    : Math.max(0, concurrency - 1));
+            serviceRepository.persistAndFlush(serviceEntity);
+        }
+
+        return true;
+    }
+
+    public boolean removeServiceInstance(Long id) {
+        return deleteServiceInstance(id);
+    }
+
     public Optional<Long> getServiceIdByServiceInstanceId(Long id) {
         return serviceInstanceRepository.findByIdOptional(id)
                 .map(ServiceInstanceEntity::getService)
