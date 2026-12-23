@@ -3,6 +3,7 @@ package com.calendario.app.controller;
 import java.util.List;
 
 import com.calendario.app.model.AppointmentStatistics;
+import com.calendario.app.model.AppointmentDailyStatistics;
 import com.calendario.app.service.AppointmentStatisticsManager;
 
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -35,5 +36,17 @@ public class AppointmentStatisticsAPI {
             @Parameter(description = "Inclusive range end, YYYY-MM-DD")
             @QueryParam("endDate") String endDate) {
         return statisticsManager.getStatistics(month, startDate, endDate);
+    }
+
+    @GET
+    @Path("/daily")
+    @Operation(summary = "Get daily appointment counts for a month")
+    @APIResponse(responseCode = "200", description = "Active appointment count for every day of the month")
+    @APIResponse(responseCode = "400", description = "Invalid or missing month or invalid year")
+    public List<AppointmentDailyStatistics> getDailyStatistics(
+            @Parameter(description = "Month 1-12", required = true) @QueryParam("month") String month,
+            @Parameter(description = "Year 1-9999; defaults to the current server year")
+            @QueryParam("year") String year) {
+        return statisticsManager.getDailyStatistics(month, year);
     }
 }

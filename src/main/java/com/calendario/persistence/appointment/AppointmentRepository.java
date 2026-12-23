@@ -209,6 +209,19 @@ public class AppointmentRepository {
                 .getResultList();
     }
 
+    public List<AppointmentDailyCount> getDailyCounts(LocalDate startDate, LocalDate endDate) {
+        return appointmentRepository.getEntityManager().createQuery(
+                "select new com.calendario.persistence.appointment.AppointmentDailyCount("
+                + "a.appointmentDate, count(a)) from AppointmentEntity a "
+                + "where a.appointmentDate between :startDate and :endDate and a.status in :statuses "
+                + "group by a.appointmentDate",
+                AppointmentDailyCount.class)
+                .setParameter("startDate", startDate)
+                .setParameter("endDate", endDate)
+                .setParameter("statuses", ACTIVE_STATUSES)
+                .getResultList();
+    }
+
     private Stream<AppointmentViewEntity> getStreamAppointment(LocalDate queryDate, Optional<Long> serviceId){
         return serviceId.map(id->
             appointmentViewRepository.list("#AppointmentView.byServiceId",Parameters.with("queryDate", queryDate).and("serviceId", id))

@@ -62,6 +62,11 @@ class AppointmentStatisticsPostgresTest {
                 new AppointmentMonthlyCount(2025, 12, "CREATED", 1),
                 new AppointmentMonthlyCount(2026, 1, "CREATED", 2)),
                 Set.copyOf(repository.getMonthlyCounts(LocalDate.of(2025, 12, 15), LocalDate.of(2026, 1, 1))));
+        assertEquals(Set.of(
+                new AppointmentDailyCount(LocalDate.of(2025, 12, 15), 1),
+                new AppointmentDailyCount(LocalDate.of(2025, 12, 31), 1),
+                new AppointmentDailyCount(LocalDate.of(2026, 1, 1), 2)),
+                Set.copyOf(repository.getDailyCounts(LocalDate.of(2025, 12, 15), LocalDate.of(2026, 1, 1))));
     }
 
     private void insert(LocalDate date, String status) {

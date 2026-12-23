@@ -58,6 +58,19 @@ can return:
 
 For a whole month, use `GET /api/statics/appoinment?month=1`.
 
+`GET /api/statics/appoinment/daily?month=2&year=2024` returns a count of
+active (`CREATED` and `CONFIRMED`) appointments for every day of the selected
+month, ordered by day and including zero counts. `month` is required (1-12);
+`year` is optional (1-9999) and defaults to the server's current year. Invalid
+or missing parameters return HTTP 400. For example, the response begins:
+
+```json
+[
+  {"day": 1, "count": 2},
+  {"day": 2, "count": 0}
+]
+```
+
 The optional `AppointmentStatisticsPostgresTest` requires a disposable
 PostgreSQL database: set `APPOINTMENT_STATISTICS_DB_URL` to its JDBC URL and use
 the test-only username and password `statistics_test`. **The test drops and
