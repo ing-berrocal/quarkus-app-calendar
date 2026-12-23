@@ -74,11 +74,12 @@ public class AppointmentAPI {
                     schema = @Schema(implementation = Appointment.class)))
     public Response addAppointment(@Valid AppointmentRequest appointmentRequest) {
 
-        Appointment appointment = new Appointment(0L, 
+        Appointment appointment = new Appointment(null,
         appointmentRequest.getRequestDate(), 
         appointmentRequest.getRequestTime(),
         appointmentRequest.getRequestTimeEnd(),
-        appointmentRequest.getServiceInstanceId(),
+        appointmentRequest.getServiceId(),
+        appointmentRequest.getEmployeeId(),
         appointmentRequest.getCustomerId()); 
 
         Appointment createdAppointment = appointmentManager.createAppointment(appointment);
@@ -93,11 +94,12 @@ public class AppointmentAPI {
                     schema = @Schema(implementation = Appointment.class)))
     public Response addAppointmentWithTimeRange(@Valid AppointmentRequest appointmentRequest) {
 
-        Appointment appointment = new Appointment(0L, 
+        Appointment appointment = new Appointment(null,
         appointmentRequest.getRequestDate(), 
         appointmentRequest.getRequestTime(),
         appointmentRequest.getRequestTimeEnd(),
-        appointmentRequest.getServiceInstanceId(),
+        appointmentRequest.getServiceId(),
+        appointmentRequest.getEmployeeId(),
         appointmentRequest.getCustomerId()); 
 
         Appointment createdAppointment = appointmentManager.createAppointment(appointment);
@@ -116,8 +118,9 @@ public class AppointmentAPI {
         Appointment appointment = new Appointment(id,
         appointmentRequest.getRequestDate(), 
         appointmentRequest.getRequestTime(),
-        null,
-        appointmentRequest.getServiceInstanceId(),
+        appointmentRequest.getRequestTimeEnd(),
+        appointmentRequest.getServiceId(),
+        appointmentRequest.getEmployeeId(),
         null);
 
         Appointment updatedAppointment = appointmentManager.updateAppointment(appointment);
@@ -132,7 +135,7 @@ public class AppointmentAPI {
                     schema = @Schema(implementation = Appointment.class)))
     public Response editAppointmentStatus(@Valid AppointmentStatusRequest appointmentRequest) {
 
-        Appointment appointment = new Appointment(appointmentRequest.getAppointmentId(),null,null,null,null,null);
+        Appointment appointment = new Appointment(appointmentRequest.getAppointmentId(),null,null,null,null,null,null);
 
         Appointment updatedAppointment = appointmentManager.updateAppoimentStatus(
                 appointment,

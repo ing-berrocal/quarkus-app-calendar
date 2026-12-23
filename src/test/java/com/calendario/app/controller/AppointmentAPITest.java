@@ -76,28 +76,56 @@ public class AppointmentAPITest {
     public void addAppointmentReturnsCreatedStatus() {
         when(appointmentManager.createAppointment(any(Appointment.class))).thenReturn(
                 new Appointment(1L, null, LocalTime.of(10, 0), LocalTime.of(10, 30),
-                        1L, null, AppointmentStatus.CREATED));
+                        1L, 3L, null, AppointmentStatus.CREATED));
         given().basePath("/api/appointment").contentType("application/json")
                 .body("{\"requestDate\":\"" + LocalDate.now().plusDays(1)
-                        + "\",\"requestTime\":\"10:00\",\"serviceInstanceId\":1}")
+                        + "\",\"requestTime\":\"10:00\",\"serviceId\":1,\"employeeId\":3}")
                 .when().post("/add")
-                .then().statusCode(201).body("status", equalTo("Creada"));
+                .then().statusCode(201).body("status", equalTo("Creada"))
+                .body("serviceId", equalTo(1)).body("employeeId", equalTo(3));
+        org.mockito.Mockito.verify(appointmentManager).createAppointment(
+                org.mockito.ArgumentMatchers.argThat(a -> Long.valueOf(1).equals(a.serviceId())
+                        && Long.valueOf(3).equals(a.employeeId())));
     }
 
     @Test
     public void addAppointmentRejectsPastDate() {
         given().basePath("/api/appointment").contentType("application/json")
                 .body("{\"requestDate\":\"" + LocalDate.now().minusDays(1)
-                        + "\",\"requestTime\":\"10:00\",\"serviceInstanceId\":1}")
+                        + "\",\"requestTime\":\"10:00\",\"serviceId\":1}")
                 .when().post("/add")
                 .then().statusCode(400);
+    }
+
+    @Test
+    public void editAppointmentPassesServiceAndEmployee() {
+        when(appointmentManager.updateAppointment(any(Appointment.class))).thenAnswer(i -> i.getArgument(0));
+        given().basePath("/api/appointment").contentType("application/json")
+                .body("{\"requestDate\":\"" + LocalDate.now().plusDays(1)
+                        + "\",\"requestTime\":\"10:00\",\"requestTimeEnd\":\"11:00\","
+                        + "\"serviceId\":1,\"employeeId\":3}")
+                .when().put("/edit/12")
+                .then().statusCode(200).body("serviceId", equalTo(1)).body("employeeId", equalTo(3))
+                .body("endTime", equalTo("11:00:00"));
+    }
+
+    @Test
+    public void addAppointmentAcceptsNullableIds() {
+        when(appointmentManager.createAppointment(any(Appointment.class))).thenAnswer(i -> i.getArgument(0));
+        given().basePath("/api/appointment").contentType("application/json")
+                .body("{\"requestDate\":\"" + LocalDate.now().plusDays(1)
+                        + "\",\"requestTime\":\"10:00\",\"requestTimeEnd\":\"10:30\"}")
+                .when().post("/add")
+                .then().statusCode(201);
+        org.mockito.Mockito.verify(appointmentManager).createAppointment(
+                org.mockito.ArgumentMatchers.argThat(a -> a.serviceId() == null && a.employeeId() == null));
     }
 
     @Test
     public void editStatusReturnsUpdatedStatus() {
         when(appointmentManager.updateAppoimentStatus(any(Appointment.class), eq("CONFIRMED"), eq("Confirmed")))
                 .thenReturn(new Appointment(1L, null, LocalTime.of(10, 0), LocalTime.of(10, 30),
-                        1L, null, AppointmentStatus.CONFIRMED));
+                        1L, null, null, AppointmentStatus.CONFIRMED));
         given().basePath("/api/appointment").contentType("application/json")
                 .body("{\"appointmentId\":1,\"status\":\"CONFIRMED\",\"note\":\"Confirmed\"}")
                 .when().put("/edit-status")

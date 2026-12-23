@@ -7,9 +7,10 @@ package com.calendario.app.service;
 import com.calendario.app.exception.AppointmentException;
 import com.calendario.app.model.Appointment;
 import com.calendario.app.model.AppointmentStatus;
-import com.calendario.app.model.ServiceInstanceState;
-import com.calendario.domain.model.ServiceInstance;
+import com.calendario.app.model.Service;
 import com.calendario.persistence.appointment.AppointmentRepository;
+import com.calendario.persistence.employee.EmployeeRepository;
+import com.calendario.persistence.employee.EmployeeEntity;
 import com.calendario.persistence.service.ServiceRepository;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.component.QuarkusComponentTest;
@@ -45,6 +46,9 @@ public class AppointmentManagerTest {
 
     @InjectMock
     ServiceAvailabilityRuleManager availabilityRuleManager;
+
+    @InjectMock
+    EmployeeRepository employeeRepository;
     
     @BeforeAll
     public static void setUpClass() {
@@ -56,11 +60,11 @@ public class AppointmentManagerTest {
     
     @BeforeEach
     public void setUp() {
-        Mockito.when(availabilityRuleManager.isAvailableForServiceInstance(
+        Mockito.when(availabilityRuleManager.isAvailable(
+                ArgumentMatchers.nullable(Long.class),
                 ArgumentMatchers.any(LocalDate.class),
                 ArgumentMatchers.any(LocalTime.class),
-                ArgumentMatchers.any(LocalTime.class),
-                ArgumentMatchers.anyLong()))
+                ArgumentMatchers.any(LocalTime.class)))
                 .thenReturn(true);
     }
     
@@ -76,6 +80,7 @@ public class AppointmentManagerTest {
                 LocalTime.of(10, 30),
                 LocalTime.of(10, 0),
                 1L,
+                null,
                 null);
 
         AppointmentException exception = Assertions.assertThrows(
@@ -93,6 +98,7 @@ public class AppointmentManagerTest {
                 LocalTime.of(10, 0),
                 null,
                 1L,
+                null,
                 null);
 
         AppointmentException exception = Assertions.assertThrows(
@@ -117,9 +123,9 @@ public class AppointmentManagerTest {
         ).thenReturn(Boolean.TRUE);
         
         Mockito.when(appointmentRepository.addAppointment(ArgumentMatchers.any(Appointment.class)))
-                .thenReturn(new Appointment(null,LocalDate.now(),LocalTime.now(),LocalTime.now().plusHours(1),1L,1L));
+                .thenReturn(new Appointment(null,LocalDate.now(),LocalTime.now(),LocalTime.now().plusHours(1),1L,null,1L));
         
-        Appointment appointment = new Appointment(null,LocalDate.now(),LocalTime.now(),LocalTime.now().plusHours(1),1L,1L);
+        Appointment appointment = new Appointment(null,LocalDate.now(),LocalTime.now(),LocalTime.now().plusHours(1),1L,null,1L);
         
         Assertions.assertDoesNotThrow(()->{        
             appointmentManager.createAppointment(appointment);
@@ -129,14 +135,13 @@ public class AppointmentManagerTest {
     
     @Test
     public void createAppointment_setsEndTimeFromServiceDuration() {
-        Mockito.when(serviceRepository.getServiceInstanceById(1L))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", ServiceInstanceState.ACTIVE)));
-        Mockito.when(serviceRepository.getDurationInMinutesByServiceInstanceId(1L))
-                .thenReturn(Optional.of(30));
+        Mockito.when(serviceRepository.getServiceById(1L))
+                .thenReturn(Optional.of(new Service(1L, "Service", "Description", 30, 1)));
         Mockito.when(appointmentRepository.isAvailable(
+                ArgumentMatchers.isNull(),
                 ArgumentMatchers.any(LocalDate.class),
                 ArgumentMatchers.any(LocalTime.class),
-                ArgumentMatchers.eq(1L)))
+                ArgumentMatchers.eq(1L), ArgumentMatchers.isNull()))
                 .thenReturn(true);
         Mockito.when(appointmentRepository.addAppointment(ArgumentMatchers.any(Appointment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -147,6 +152,7 @@ public class AppointmentManagerTest {
                 LocalTime.of(10, 0),
                 null,
                 1L,
+                null,
                 null);
 
         Appointment created = appointmentManager.createAppointment(appointment);
@@ -155,19 +161,74 @@ public class AppointmentManagerTest {
     }
 
     @Test
-    public void createAppointment_rejectsTimeBlockedByAvailabilityRule() {
-        Mockito.when(serviceRepository.getServiceInstanceById(1L))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", ServiceInstanceState.ACTIVE)));
-        Mockito.when(appointmentRepository.isAvailable(
-                ArgumentMatchers.any(LocalDate.class),
-                ArgumentMatchers.any(LocalTime.class),
-                ArgumentMatchers.eq(1L)))
+    public void createAppointment_acceptsNoServiceAndEmployeeWithExplicitEnd() {
+        Appointment appointment = new Appointment(null, LocalDate.now(), LocalTime.of(10, 0),
+                LocalTime.of(10, 30), null, null, null);
+        Mockito.when(appointmentRepository.isAvailable(null, appointment.date(), appointment.startTime(), null, null))
                 .thenReturn(true);
-        Mockito.when(availabilityRuleManager.isAvailableForServiceInstance(
+        Mockito.when(appointmentRepository.addAppointment(ArgumentMatchers.any(Appointment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(appointment, appointmentManager.createAppointment(appointment));
+        Mockito.verify(availabilityRuleManager).isAvailable(null, appointment.date(),
+                appointment.startTime(), appointment.endTime());
+    }
+
+    @Test
+    public void createAppointment_rejectsMissingEndWithoutService() {
+        Appointment appointment = new Appointment(null, LocalDate.now(), LocalTime.of(10, 0),
+                null, null, null, null);
+        assertEquals("Appointment end time is required without a service",
+                assertThrows(AppointmentException.class,
+                        () -> appointmentManager.createAppointment(appointment)).getMessage());
+    }
+
+    @Test
+    public void createAppointment_validatesEmployeeIndependentlyOfService() {
+        Appointment appointment = new Appointment(null, LocalDate.now(), LocalTime.of(10, 0),
+                LocalTime.of(10, 30), null, 2L, null);
+        assertEquals("Employee doesn't exist",
+                assertThrows(AppointmentException.class,
+                        () -> appointmentManager.createAppointment(appointment)).getMessage());
+        Mockito.when(employeeRepository.findByIdOptional(2L)).thenReturn(Optional.of(new EmployeeEntity()));
+        Mockito.when(appointmentRepository.isAvailable(null, appointment.date(), appointment.startTime(), null, 2L))
+                .thenReturn(true);
+        Mockito.when(appointmentRepository.addAppointment(ArgumentMatchers.any(Appointment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        assertEquals(appointment, appointmentManager.createAppointment(appointment));
+    }
+
+    @Test
+    public void createAppointment_acceptsExistingServiceAndEmployeeWithoutInstance() {
+        Appointment appointment = new Appointment(null, LocalDate.now(), LocalTime.of(10, 0),
+                LocalTime.of(10, 30), 1L, 2L, null);
+        Mockito.when(serviceRepository.getServiceById(1L))
+                .thenReturn(Optional.of(new Service(1L, "Service", "Description", 30, 1)));
+        Mockito.when(employeeRepository.findByIdOptional(2L)).thenReturn(Optional.of(new EmployeeEntity()));
+        Mockito.when(appointmentRepository.isAvailable(null, appointment.date(), appointment.startTime(), 1L, 2L))
+                .thenReturn(true);
+        Mockito.when(appointmentRepository.addAppointment(ArgumentMatchers.any(Appointment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(appointment, appointmentManager.createAppointment(appointment));
+        Mockito.verify(serviceRepository, Mockito.never()).getServiceInstanceById(ArgumentMatchers.anyLong());
+    }
+
+    @Test
+    public void createAppointment_rejectsTimeBlockedByAvailabilityRule() {
+        Mockito.when(serviceRepository.getServiceById(1L))
+                .thenReturn(Optional.of(new Service(1L, "Service", "Description", 30, 1)));
+        Mockito.when(appointmentRepository.isAvailable(
+                ArgumentMatchers.isNull(),
                 ArgumentMatchers.any(LocalDate.class),
                 ArgumentMatchers.any(LocalTime.class),
+                ArgumentMatchers.eq(1L), ArgumentMatchers.isNull()))
+                .thenReturn(true);
+        Mockito.when(availabilityRuleManager.isAvailable(
+                ArgumentMatchers.eq(1L),
+                ArgumentMatchers.any(LocalDate.class),
                 ArgumentMatchers.any(LocalTime.class),
-                ArgumentMatchers.eq(1L)))
+                ArgumentMatchers.any(LocalTime.class)))
                 .thenReturn(false);
 
         Appointment appointment = new Appointment(
@@ -176,6 +237,7 @@ public class AppointmentManagerTest {
                 LocalTime.of(10, 0),
                 LocalTime.of(10, 30),
                 1L,
+                null,
                 null);
 
         AppointmentException exception = Assertions.assertThrows(
@@ -189,7 +251,7 @@ public class AppointmentManagerTest {
 
     @Test
     public void updateAppoimentStatus_editsStatusAndIncludesNote() {
-        Appointment appointment = new Appointment(12L, null, null, null, null, null);
+        Appointment appointment = new Appointment(12L, null, null, null, null, null, null);
         Mockito.when(appointmentRepository.editStatus(12L, AppointmentStatus.CANCELLED, "Customer cancelled"))
                 .thenReturn(appointment);
 
@@ -202,7 +264,7 @@ public class AppointmentManagerTest {
 
     @Test
     public void updateAppoimentStatus_acceptsEveryEnumNameAndDescription() {
-        Appointment appointment = new Appointment(12L, null, null, null, null, null);
+        Appointment appointment = new Appointment(12L, null, null, null, null, null, null);
         for (AppointmentStatus status : AppointmentStatus.values()) {
             appointmentManager.updateAppoimentStatus(appointment, status.name(), "note");
             appointmentManager.updateAppoimentStatus(appointment, status.getDescripcion(), "note");
@@ -212,7 +274,7 @@ public class AppointmentManagerTest {
 
     @Test
     public void updateAppoimentStatus_rejectsInvalidStatus() {
-        Appointment appointment = new Appointment(12L, null, null, null, null, null);
+        Appointment appointment = new Appointment(12L, null, null, null, null, null, null);
 
         AppointmentException exception = Assertions.assertThrows(
                 AppointmentException.class,
@@ -227,7 +289,7 @@ public class AppointmentManagerTest {
 
     @Test
     public void updateAppoimentStatus_rejectsBlankNote() {
-        Appointment appointment = new Appointment(12L, null, null, null, null, null);
+        Appointment appointment = new Appointment(12L, null, null, null, null, null, null);
         Assertions.assertThrows(AppointmentException.class,
                 () -> appointmentManager.updateAppoimentStatus(appointment, "CREATED", " "));
         Mockito.verifyNoInteractions(appointmentRepository);
@@ -236,15 +298,13 @@ public class AppointmentManagerTest {
     @Test
     public void updateAppointment_updatesEditableFieldsAndEndTime() {
         LocalDate appointmentDate = LocalDate.now().plusDays(1);
-        Mockito.when(serviceRepository.getServiceInstanceById(1L))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", ServiceInstanceState.ACTIVE)));
-        Mockito.when(serviceRepository.getDurationInMinutesByServiceInstanceId(1L))
-                .thenReturn(Optional.of(45));
+        Mockito.when(serviceRepository.getServiceById(1L))
+                .thenReturn(Optional.of(new Service(1L, "Service", "Description", 45, 1)));
         Mockito.when(appointmentRepository.isAvailable(
                 12L,
                 appointmentDate,
                 LocalTime.of(10, 30),
-                1L))
+                1L, null))
                 .thenReturn(true);
         Mockito.when(appointmentRepository.editAppointment(ArgumentMatchers.any(Appointment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -255,6 +315,7 @@ public class AppointmentManagerTest {
                 LocalTime.of(10, 30),
                 null,
                 1L,
+                null,
                 null);
 
         Appointment updated = appointmentManager.updateAppointment(updates);
@@ -263,7 +324,7 @@ public class AppointmentManagerTest {
         Assertions.assertEquals(appointmentDate, updated.date());
         Assertions.assertEquals(LocalTime.of(10, 30), updated.startTime());
         Assertions.assertEquals(LocalTime.of(11, 15), updated.endTime());
-        Assertions.assertEquals(Long.valueOf(1), updated.serviceInstanceId());
+        Assertions.assertEquals(Long.valueOf(1), updated.serviceId());
         Assertions.assertNull(updated.customerId());
         Mockito.verify(appointmentRepository).editAppointment(ArgumentMatchers.argThat(
                 appointment -> appointment.customerId() == null));
@@ -272,15 +333,13 @@ public class AppointmentManagerTest {
     @Test
     public void updateAppointment_rejectsUnavailableSlot() {
         LocalDate appointmentDate = LocalDate.now().plusDays(1);
-        Mockito.when(serviceRepository.getServiceInstanceById(1L))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "Employee", ServiceInstanceState.ACTIVE)));
-        Mockito.when(serviceRepository.getDurationInMinutesByServiceInstanceId(1L))
-                .thenReturn(Optional.of(30));
+        Mockito.when(serviceRepository.getServiceById(1L))
+                .thenReturn(Optional.of(new Service(1L, "Service", "Description", 30, 1)));
         Mockito.when(appointmentRepository.isAvailable(
                 12L,
                 appointmentDate,
                 LocalTime.of(10, 30),
-                1L))
+                1L, null))
                 .thenReturn(false);
 
         Appointment updates = new Appointment(
@@ -289,6 +348,7 @@ public class AppointmentManagerTest {
                 LocalTime.of(10, 30),
                 null,
                 1L,
+                null,
                 null);
 
         AppointmentException exception = Assertions.assertThrows(
@@ -308,6 +368,7 @@ public class AppointmentManagerTest {
                 LocalTime.of(10, 30),
                 null,
                 1L,
+                null,
                 null);
 
         AppointmentException exception = Assertions.assertThrows(
@@ -329,9 +390,9 @@ public class AppointmentManagerTest {
         ).thenReturn(Boolean.FALSE);
         
         Mockito.when(appointmentRepository.addAppointment(ArgumentMatchers.any(Appointment.class)))
-                .thenReturn(new Appointment(null,LocalDate.now(),LocalTime.now(),LocalTime.now().plusHours(1),1L,1L));
+                .thenReturn(new Appointment(null,LocalDate.now(),LocalTime.now(),LocalTime.now().plusHours(1),1L,null,1L));
         
-        Appointment appointment = new Appointment(null,LocalDate.now(),LocalTime.now(),LocalTime.now().plusHours(1),1L,1L);
+        Appointment appointment = new Appointment(null,LocalDate.now(),LocalTime.now(),LocalTime.now().plusHours(1),1L,null,1L);
         
         AppointmentException assertThrows = Assertions.assertThrows(AppointmentException.class, ()->{
             appointmentManager.createAppointment(appointment);

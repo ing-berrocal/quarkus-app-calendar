@@ -40,7 +40,8 @@ public class AppointmentRepository {
     public Appointment addAppointment(Appointment appointment) {
 
         AppointmentEntity appointmentEntity = new AppointmentEntity();
-        appointmentEntity.setServiceInstance(appointment.serviceInstanceId()); 
+        appointmentEntity.setServiceId(appointment.serviceId());
+        appointmentEntity.setEmployeeId(appointment.employeeId());
         appointmentEntity.setCustomerId(appointment.customerId());
         appointmentEntity.setCreatedDate(LocalDateTime.now());
         appointmentEntity.setUpdatedDate(LocalDateTime.now());
@@ -98,7 +99,8 @@ public class AppointmentRepository {
             throw new AppointmentException("Appointment date cannot be in the past");
         }
 
-        byId.setServiceInstance(appointment.serviceInstanceId());
+        byId.setServiceId(appointment.serviceId());
+        byId.setEmployeeId(appointment.employeeId());
         byId.setAppointmentDate(appointment.date());
         byId.setAppointmentTime(appointment.startTime());
         byId.setAppointmentTimeEnd(appointment.endTime());
@@ -114,30 +116,72 @@ public class AppointmentRepository {
     }
 
     public boolean isAvailable(LocalDate queryDate, LocalTime queryTime, Long serviceInstanceId) {
-        return appointmentRepository.count("#Appointment.byCountDate",
-        Parameters.with("queryDate", queryDate)
-        .and("queryTime", queryTime) 
-        .and("serviceInstanceId", serviceInstanceId)) == 0L;
+        var instance = serviceInstanceRepository.findByIdOptional(serviceInstanceId);
+        if (instance.isEmpty()) {
+            return false;
+        }
+        var entity = instance.get();
+        Long employeeId = entity.getEmployee() == null ? null : entity.getEmployee().getId();
+        String query = "appointmentDate = :queryDate AND appointmentTime = :queryTime AND "
+                + (employeeId == null ? "(serviceId = :serviceId AND employeeId IS NULL)"
+                        : "((serviceId = :serviceId AND employeeId IS NULL) OR employeeId = :employeeId)");
+        Parameters parameters = Parameters.with("queryDate", queryDate).and("queryTime", queryTime)
+                .and("serviceId", entity.getService().getId());
+        if (employeeId != null) {
+            parameters.and("employeeId", employeeId);
+        }
+        return appointmentRepository.count(query, parameters) == 0L;
     }
 
     public boolean isAvailable(Long appointmentId, LocalDate queryDate,
-            LocalTime queryTime, Long serviceInstanceId) {
-        return appointmentRepository.count("#Appointment.byCountDateExcludingId",
-        Parameters.with("queryDate", queryDate)
-        .and("queryTime", queryTime)
-        .and("serviceInstanceId", serviceInstanceId)
-        .and("appointmentId", appointmentId)) == 0L;
+            LocalTime queryTime, Long serviceId, Long employeeId) {
+        if (serviceId == null && employeeId == null) {
+            return true;
+        }
+        String query = "appointmentDate = :queryDate AND appointmentTime = :queryTime";
+        Parameters parameters = Parameters.with("queryDate", queryDate).and("queryTime", queryTime);
+        if (appointmentId != null) {
+            query += " AND id <> :appointmentId";
+            parameters.and("appointmentId", appointmentId);
+        }
+        if (serviceId != null && employeeId != null) {
+            query += " AND (employeeId = :employeeId OR (serviceId = :serviceId AND employeeId IS NULL))";
+            parameters.and("serviceId", serviceId).and("employeeId", employeeId);
+        } else if (serviceId != null) {
+            query += " AND serviceId = :serviceId";
+            parameters.and("serviceId", serviceId);
+        } else {
+            query += " AND employeeId = :employeeId";
+            parameters.and("employeeId", employeeId);
+        }
+        return appointmentRepository.count(query, parameters) == 0L;
     }
 
     public int[] getAppointment(LocalDate queryDate, Optional<Long> serviceInstanceId){
-        return getStreamAppointment(queryDate, Optional.empty(),serviceInstanceId)
-        .map(AppointmentViewEntity::getAppointmentTime)
-        .mapToInt(e->e.toSecondOfDay()/60)
-        .toArray();
+        if (serviceInstanceId.isEmpty()) {
+            return new int[0];
+        }
+        var instance = serviceInstanceRepository.findByIdOptional(serviceInstanceId.get());
+        if (instance.isEmpty()) {
+            return new int[0];
+        }
+        var entity = instance.get();
+        Long employeeId = entity.getEmployee() == null ? null : entity.getEmployee().getId();
+        String query = "appointmentDate = :queryDate AND status IN :statuses AND "
+                + (employeeId == null ? "(serviceId = :serviceId AND employeeId IS NULL)"
+                        : "((serviceId = :serviceId AND employeeId IS NULL) OR employeeId = :employeeId)");
+        Parameters parameters = Parameters.with("queryDate", queryDate)
+                .and("serviceId", entity.getService().getId()).and("statuses", ACTIVE_STATUSES);
+        if (employeeId != null) {
+            parameters.and("employeeId", employeeId);
+        }
+        return appointmentRepository.list(query, parameters)
+                .stream().map(AppointmentEntity::getAppointmentTime)
+                .mapToInt(time -> time.toSecondOfDay() / 60).distinct().toArray();
     }
 
-    public List<AppointmentView> getAppointmentList(LocalDate queryDate, Optional<Long> serviceId, Optional<Long> serviceInstanceId){
-        return getStreamAppointment(queryDate, serviceId, serviceInstanceId)
+    public List<AppointmentView> getAppointmentList(LocalDate queryDate, Optional<Long> serviceId){
+        return getStreamAppointment(queryDate, serviceId)
         .map(a -> toAppointmentView(a, true))
         .toList();
     }
@@ -151,33 +195,20 @@ public class AppointmentRepository {
         .toList();
     }
 
-    private Stream<AppointmentViewEntity> getStreamAppointment(LocalDate queryDate, Optional<Long> serviceId, Optional<Long> serviceInstanceId){
+    private Stream<AppointmentViewEntity> getStreamAppointment(LocalDate queryDate, Optional<Long> serviceId){
         return serviceId.map(id->
             appointmentViewRepository.list("#AppointmentView.byServiceId",Parameters.with("queryDate", queryDate).and("serviceId", id))
         )
-        .or(()->serviceInstanceId.map(s->
-            appointmentViewRepository.list("#AppointmentView.byStatus",Parameters.with("queryDate", queryDate).and("serviceInstance", s)
-            .and("statuses", ACTIVE_STATUSES))
-        )).orElseGet(()->
+        .orElseGet(()->
             appointmentViewRepository.list("#AppointmentView.byDate",Parameters.with("queryDate", queryDate))
         )
         .stream();
     }
 
-    public boolean hasActiveAppointmentForService(Long customerId, Long serviceInstanceId) {
-        var serviceInstance = serviceInstanceRepository.findByIdOptional(serviceInstanceId);
-        
-        if (serviceInstance.isEmpty()) {
-            return false;
-        }
-        
-        Long serviceId = serviceInstance.get().getService().getId();
-        
+    public boolean hasActiveAppointmentForService(Long customerId, Long serviceId) {
         long count = appointmentRepository.count(
             "FROM AppointmentEntity a WHERE a.customerId = :customerId " +
-            "AND a.serviceInstance IN (" +
-            "  SELECT si.id FROM ServiceInstanceEntity si WHERE si.service.id = :serviceId" +
-            ") " +
+            "AND a.serviceId = :serviceId " +
             "AND a.status IN :statuses",
             Parameters.with("customerId", customerId).and("serviceId", serviceId)
                     .and("statuses", ACTIVE_STATUSES)
@@ -188,14 +219,14 @@ public class AppointmentRepository {
 
     private Appointment toAppointment(AppointmentEntity entity, boolean includeDate) {
         return new Appointment(entity.getId(), includeDate ? entity.getAppointmentDate() : null, entity.getAppointmentTime(),
-                entity.getAppointmentTimeEnd(), entity.getServiceInstance(), entity.getCustomerId(),
+                entity.getAppointmentTimeEnd(), entity.getServiceId(), entity.getEmployeeId(), entity.getCustomerId(),
                 AppointmentStatus.valueOf(entity.getStatus()));
     }
 
     private AppointmentView toAppointmentView(AppointmentViewEntity entity, boolean includeCustomerId) {
         AppointmentStatus status = AppointmentStatus.valueOf(entity.getStatus());
         return new AppointmentView(entity.getId(), entity.getAppointmentDate(), entity.getAppointmentTime(),
-                entity.getAppointmentTimeEnd(), entity.getServiceInstance(),
+                entity.getAppointmentTimeEnd(), entity.getServiceId(), entity.getEmployeeId(),
                 includeCustomerId ? entity.getCustomerId() : null,
                 entity.getFullname(), entity.getEmail(), entity.getTelephoneNumber(), entity.getServiceDescription(),
                 status.isActive(), status);

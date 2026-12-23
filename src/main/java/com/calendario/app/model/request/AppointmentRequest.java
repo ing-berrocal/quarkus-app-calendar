@@ -16,8 +16,10 @@ public class AppointmentRequest {
     private LocalTime requestTime;
    
     private LocalTime requestTimeEnd;
-    @NotNull
-    private Long serviceInstanceId;
+    @Positive
+    private Long serviceId;
+    @Positive
+    private Long employeeId;
     @Positive
     private Long customerId;
 
@@ -33,11 +35,18 @@ public class AppointmentRequest {
     public void setRequestTime(LocalTime requestTime) {
         this.requestTime = requestTime;
     }
-    public Long getServiceInstanceId() {
-        return serviceInstanceId;
+    public Long getServiceId() {
+        return serviceId;
     }
-    public void setServiceInstanceId(Long serviceInstanceId) {
-        this.serviceInstanceId = serviceInstanceId;
+    public void setServiceId(Long serviceId) {
+        this.serviceId = serviceId;
+    }
+
+    public Long getEmployeeId() {
+        return employeeId;
+    }
+    public void setEmployeeId(Long employeeId) {
+        this.employeeId = employeeId;
     }
 
     public void setCustomerId(Long customerId) {
