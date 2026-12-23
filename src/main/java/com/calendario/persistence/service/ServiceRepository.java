@@ -39,7 +39,8 @@ public class ServiceRepository  {
         return serviceRepository.findByIdOptional(id)
                 .map(e->e.getViewServiceInstance())
                 .map(e->
-                        e.stream().map(f->new ServiceInstance(f.getId(),f.getEmployeeName(),f.getState()))
+                        e.stream().map(f->new ServiceInstance(
+                                f.getId(), f.getEmployeeName(), f.getState(), f.getEmployeeId()))
                         .collect(Collectors.toList())
                 ).orElse(Collections.EMPTY_LIST);                
     }
@@ -49,7 +50,8 @@ public class ServiceRepository  {
                 .map(f -> new ServiceInstance(
                         f.getId(),
                         f.getEmployee() == null ? null : f.getEmployee().getFullName(),
-                        f.getState()));
+                        f.getState(),
+                        f.getEmployee() == null ? null : f.getEmployee().getId()));
     }
 
     public Optional<Integer> getDurationInMinutesByServiceInstanceId(Long id) {
@@ -84,7 +86,8 @@ public class ServiceRepository  {
         return Optional.of(new ServiceInstance(
                 entity.getId(),
                 employee.get().getFullName(),
-                entity.getState()));
+                entity.getState(),
+                employee.get().getId()));
     }
     
     @Transactional 

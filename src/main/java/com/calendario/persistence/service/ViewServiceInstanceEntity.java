@@ -34,6 +34,9 @@ public class ViewServiceInstanceEntity {
     
     @Column(name = "full_name")
     private String employeeName;
+
+    @Column(name = "employee_id")
+    private Long employeeId;
     
     @ManyToOne
     @JoinColumn(name = "service_id", nullable = false)
@@ -69,5 +72,13 @@ public class ViewServiceInstanceEntity {
 
     public String getEmployeeName() {
         return employeeName;
+    }
+
+    public Long getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(Long employeeId) {
+        this.employeeId = employeeId;
     }
 }

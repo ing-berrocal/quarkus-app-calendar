@@ -61,7 +61,7 @@ class ServiceAPITest {
     void testGetServicesByInstance() {
 
         Long serviceId = 1L;
-        var instance = new ServiceInstance(serviceId,"Employee1",ServiceInstanceState.ACTIVE);
+        var instance = new ServiceInstance(serviceId, "Employee1", ServiceInstanceState.ACTIVE, 7L);
         Mockito.when(serviceManager.findByServiceId(serviceId)).thenReturn(List.of(instance));
 
         given().basePath("/api")
@@ -71,6 +71,7 @@ class ServiceAPITest {
             .statusCode(200)
             .body("$", hasSize(1))
             .body("[0].employeeName", equalTo("Employee1"))
+            .body("[0].employee_id", equalTo(7))
             ;
     }
 
@@ -168,7 +169,8 @@ class ServiceAPITest {
     @Test
     void testEditServiceInstance_success() {
         Mockito.when(serviceManager.editServiceInstance(1L, 7L, ServiceInstanceState.INACTIVE))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "John Doe", ServiceInstanceState.INACTIVE)));
+                .thenReturn(Optional.of(new ServiceInstance(
+                        1L, "John Doe", ServiceInstanceState.INACTIVE, 7L)));
 
         given().basePath("/api")
         .contentType(ContentType.JSON)
@@ -179,6 +181,7 @@ class ServiceAPITest {
             .statusCode(200)
             .body("serviceInstanceId", equalTo(1))
             .body("employeeName", equalTo("John Doe"))
+            .body("employee_id", equalTo(7))
             .body("status", equalTo("INACTIVE"));
     }
 
@@ -210,7 +213,8 @@ class ServiceAPITest {
     @Test
     void testEditServiceInstance_allowState() {
         Mockito.when(serviceManager.editServiceInstance(1L, 7L, ServiceInstanceState.ALLOW))
-                .thenReturn(Optional.of(new ServiceInstance(1L, "John Doe", ServiceInstanceState.ALLOW)));
+                .thenReturn(Optional.of(new ServiceInstance(
+                        1L, "John Doe", ServiceInstanceState.ALLOW, 7L)));
 
         given().basePath("/api")
         .contentType(ContentType.JSON)

@@ -160,7 +160,7 @@ order by a.appointment_date, a.appointment_time
 
 drop view view_service_instance;
 create or replace view view_service_instance as (
-select si.id,e.full_name,si.state from service_instance si
+select si.id,e.full_name,si.state,si.employee_id,si.service_id from service_instance si
 left join employee e on si.employee_id = e.id
 );
 
