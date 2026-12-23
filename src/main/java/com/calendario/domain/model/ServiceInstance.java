@@ -5,10 +5,19 @@
 package com.calendario.domain.model;
 
 import com.calendario.app.model.ServiceInstanceState;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  *
  * @author ITPB-RH
  */
-public record ServiceInstance(Long serviceInstanceId, String employeeName, ServiceInstanceState status) {
+public record ServiceInstance(
+        Long serviceInstanceId,
+        String employeeName,
+        ServiceInstanceState status,
+        @JsonProperty("employee_id") Long employeeId) {
+
+    public ServiceInstance(Long serviceInstanceId, String employeeName, ServiceInstanceState status) {
+        this(serviceInstanceId, employeeName, status, null);
+    }
 }

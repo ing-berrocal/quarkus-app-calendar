@@ -45,6 +45,7 @@ class ServiceRepositoryTest {
 
         assertTrue(result.isPresent());
         assertEquals("John Doe", result.get().employeeName());
+        assertEquals(7L, result.get().employeeId());
         assertEquals(ServiceInstanceState.INACTIVE, result.get().status());
         assertEquals(employee, instance.getEmployee());
         verify(serviceInstances).persistAndFlush(instance);
