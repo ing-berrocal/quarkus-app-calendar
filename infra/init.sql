@@ -2,11 +2,23 @@
 --OK
 create table public.empresa(
     id serial not null,
+    tenant varchar(10) not null,
     nit varchar(100) not null,
     razon_social varchar(100) not null,
     correo_electronico varchar(100) not null,
     fecha_registro timestamp without time zone not null,
-    CONSTRAINT PK_EMPRESA primary key(id)
+    CONSTRAINT PK_EMPRESA primary key(id),
+    CONSTRAINT UQ_EMPRESA_TENANT unique(tenant)
+);
+
+-- user_id identifies the user by the JWT subject.
+create table public.tenant_users(
+    tenant varchar(10) not null,
+    user_id text not null,
+    email varchar(100),
+    CONSTRAINT PK_TENANT_USERS primary key(tenant, user_id),
+    CONSTRAINT FK_TENANT_USERS_EMPRESA
+        FOREIGN KEY(tenant) REFERENCES public.empresa(tenant)
 );
 --OK
 -- drop table public.tercero;
@@ -25,13 +37,16 @@ create table public.tercero(
 --drop table public.service;
 create table public.service(
     id serial not null,
+    tenant varchar(10),
     code varchar(50) unique,
 	title varchar(100) not null,
     description varchar(250),
     duration_in_minute integer not null,
     service_concurrency integer not null,
     state bool not null default true,
-    CONSTRAINT PK_SERVICE primary key(id)
+    CONSTRAINT PK_SERVICE primary key(id),
+    CONSTRAINT FK_SERVICE_EMPRESA_TENANT
+        FOREIGN KEY(tenant) REFERENCES public.empresa(tenant)
 );
 -- Migracion para bases existentes:
 -- alter table public.service add column code varchar(50) unique;
@@ -86,9 +101,12 @@ create table public.service_instance(
 --drop table public.employee;
 create table public.employee(
     id serial not null,       
+    tenant varchar(10),
     full_name varchar(250) not null,
     state boolean not null,
-    CONSTRAINT PK_employee_INSTANCE primary key(id)
+    CONSTRAINT PK_employee_INSTANCE primary key(id),
+    CONSTRAINT FK_EMPLOYEE_EMPRESA_TENANT
+        FOREIGN KEY(tenant) REFERENCES public.empresa(tenant)
 );
 
 

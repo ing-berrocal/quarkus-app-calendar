@@ -16,6 +16,9 @@ public class EmployeeEntity extends PanacheEntityBase {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "tenant", length = 10)
+    private String tenant;
+
     @Column(name = "full_name", nullable = false, length = 250)
     private String fullName;
 
@@ -29,6 +32,14 @@ public class EmployeeEntity extends PanacheEntityBase {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
     }
 
     public String getFullName() {
