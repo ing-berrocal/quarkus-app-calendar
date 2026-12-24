@@ -27,6 +27,9 @@ public class ServiceEntity {
     @Column(name = "id", nullable = false)
     private Long id;
 
+    @Column(name = "tenant", length = 10)
+    private String tenant;
+
     @Column(name = "code", length = 50, unique = true)
     private String code;
 
@@ -58,6 +61,14 @@ public class ServiceEntity {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
     }
 
     public String getCode() {

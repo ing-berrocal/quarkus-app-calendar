@@ -2,6 +2,17 @@
 
 This project uses Quarkus, the Supersonic Subatomic Java Framework.
 
+## Company administration
+
+`GET /api/empresa` lists companies and `GET /api/empresa/{id}` retrieves one.
+`POST /api/empresa` creates a company and `PUT /api/empresa/{id}` updates it.
+Both write operations require `tenant`, `nit`, `razonSocial`, and
+`correoElectronico`. The tenant is unique, at most 10 characters, and cannot
+be changed after creation; duplicate or changed tenant values return HTTP 409.
+The server assigns `fechaRegistro` at creation and preserves it on updates.
+Missing companies return HTTP 404. These endpoints do not filter by tenant or
+manage tenant-user memberships.
+
 ## Appointment status
 
 Appointment creation (`POST /api/appointment/add` and `/add-with-time-range`)
