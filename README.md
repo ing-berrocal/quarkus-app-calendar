@@ -13,6 +13,16 @@ The server assigns `fechaRegistro` at creation and preserves it on updates.
 Missing companies return HTTP 404. These endpoints do not filter by tenant or
 manage tenant-user memberships.
 
+## Tenant user administration
+
+`GET /api/tenant-users` lists tenant memberships, and
+`GET /api/tenant-users/{tenant}` lists memberships for one tenant.
+`GET /api/tenant-users/{tenant}/{userId}` retrieves a membership.
+`POST /api/tenant-users` creates a membership; the tenant must exist and the
+`tenant`/`userId` pair must be unique. `PUT /api/tenant-users/{tenant}/{userId}`
+updates a membership's email, and `DELETE /api/tenant-users/{tenant}/{userId}`
+removes it. Request bodies require `tenant`, `userId`, and a valid `email`.
+
 ## Appointment status
 
 Appointment creation (`POST /api/appointment/add` and `/add-with-time-range`)
