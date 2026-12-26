@@ -47,10 +47,10 @@ class ServiceAPITest {
     void testGetAllServices() {
 
         var service = new Service(1L, "Test", "Desc", 30, 1);
-        Mockito.when(serviceManager.findAll()).thenReturn(List.of(service));
+        Mockito.when(serviceManager.findAll("acme")).thenReturn(List.of(service));
 
         given().basePath("/api")
-        .when().get("/service")
+        .when().get("/service/acme")
         .then()
             .statusCode(200)
             .body("$", hasSize(1))
@@ -62,11 +62,11 @@ class ServiceAPITest {
 
         Long serviceId = 1L;
         var instance = new ServiceInstance(serviceId, "Employee1", ServiceInstanceState.ACTIVE, 7L);
-        Mockito.when(serviceManager.findByServiceId(serviceId)).thenReturn(List.of(instance));
+        Mockito.when(serviceManager.findByServiceId("acme", serviceId)).thenReturn(List.of(instance));
 
         given().basePath("/api")
         .queryParam("service-id", serviceId)
-        .when().get("/service/instance")
+        .when().get("/service/acme/instance")
         .then()
             .statusCode(200)
             .body("$", hasSize(1))
@@ -79,11 +79,11 @@ class ServiceAPITest {
     void testGetServicesById_found() {
         
         var service = new Service(1L, "Test", "Desc", 30, 1);
-        Mockito.when(serviceManager.findById(1L)).thenReturn(service);
+        Mockito.when(serviceManager.findById("acme", 1L)).thenReturn(service);
 
         given().basePath("/api")
         .when().pathParam("id", 1)
-        .get("/service/by/{id}")
+        .get("/service/acme/by/{id}")
         .then()
             .statusCode(200)
             .body("serviceId", equalTo(1))
@@ -92,10 +92,10 @@ class ServiceAPITest {
 
     @Test
     void testGetServicesById_notFound() {
-        Mockito.when(serviceManager.findById(Mockito.anyLong())).thenThrow(new RuntimeException("Not Found"));
+        Mockito.when(serviceManager.findById(Mockito.eq("acme"), Mockito.anyLong())).thenThrow(new jakarta.ws.rs.NotFoundException());
 
         given().basePath("/api")
-        .when().get("/service/by/99")
+        .when().get("/service/acme/by/99")
         .then()
             .statusCode(404); // O ajusta según el comportamiento real
     }
@@ -111,7 +111,7 @@ class ServiceAPITest {
 
         Mockito.when(
             serviceManager.persist(
-                Mockito.any(Service.class)
+                Mockito.eq("acme"), Mockito.any(Service.class)
                 )
             )
         .thenReturn(new Service(2L, "New Service", "Desc", 30, 1));
@@ -119,9 +119,10 @@ class ServiceAPITest {
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body(req)
-        .when().post("/service")
+        .when().post("/service/acme")
         .then()
-            .statusCode(201);
+            .statusCode(201)
+            .header("Location", endsWith("/api/service/acme/by/2"));
     }
 
     @Test
@@ -132,7 +133,7 @@ class ServiceAPITest {
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body(req)
-        .when().post("/service")
+        .when().post("/service/acme")
         .then()
             .statusCode(400);
     }
@@ -151,7 +152,7 @@ class ServiceAPITest {
         .body(req)
         .when()
         .pathParam("id", 1)
-        .put("/service/edit/{id}")
+        .put("/service/acme/edit/{id}")
         .then()
             .statusCode(200); // O ajusta según el comportamiento real
     }
@@ -161,14 +162,14 @@ class ServiceAPITest {
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body("{\"state\": false}")
-        .when().put("/service/status/1")
+        .when().put("/service/acme/status/1")
         .then()
             .statusCode(200);
     }
 
     @Test
     void testEditServiceInstance_success() {
-        Mockito.when(serviceManager.editServiceInstance(1L, 7L, ServiceInstanceState.INACTIVE))
+        Mockito.when(serviceManager.editServiceInstance("acme", 1L, 7L, ServiceInstanceState.INACTIVE))
                 .thenReturn(Optional.of(new ServiceInstance(
                         1L, "John Doe", ServiceInstanceState.INACTIVE, 7L)));
 
@@ -176,7 +177,7 @@ class ServiceAPITest {
         .contentType(ContentType.JSON)
         .body("{\"employeeId\":7,\"state\":\"INACTIVE\"}")
         .when()
-        .put("/service/instance/1")
+        .put("/service/acme/instance/1")
         .then()
             .statusCode(200)
             .body("serviceInstanceId", equalTo(1))
@@ -187,14 +188,14 @@ class ServiceAPITest {
 
     @Test
     void testEditServiceInstance_notFound() {
-        Mockito.when(serviceManager.editServiceInstance(99L, 7L, ServiceInstanceState.ACTIVE))
+        Mockito.when(serviceManager.editServiceInstance("acme", 99L, 7L, ServiceInstanceState.ACTIVE))
                 .thenReturn(Optional.empty());
 
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body("{\"employeeId\":7,\"state\":\"ACTIVE\"}")
         .when()
-        .put("/service/instance/99")
+        .put("/service/acme/instance/99")
         .then()
             .statusCode(404);
     }
@@ -205,14 +206,14 @@ class ServiceAPITest {
         .contentType(ContentType.JSON)
         .body("{\"employeeId\":7}")
         .when()
-        .put("/service/instance/1")
+        .put("/service/acme/instance/1")
         .then()
             .statusCode(400);
     }
 
     @Test
     void testEditServiceInstance_allowState() {
-        Mockito.when(serviceManager.editServiceInstance(1L, 7L, ServiceInstanceState.ALLOW))
+        Mockito.when(serviceManager.editServiceInstance("acme", 1L, 7L, ServiceInstanceState.ALLOW))
                 .thenReturn(Optional.of(new ServiceInstance(
                         1L, "John Doe", ServiceInstanceState.ALLOW, 7L)));
 
@@ -220,7 +221,7 @@ class ServiceAPITest {
         .contentType(ContentType.JSON)
         .body("{\"employeeId\":7,\"state\":\"ALLOW\"}")
         .when()
-        .put("/service/instance/1")
+        .put("/service/acme/instance/1")
         .then()
             .statusCode(200)
             .body("status", equalTo("ALLOW"));
@@ -232,14 +233,14 @@ class ServiceAPITest {
         .contentType(ContentType.JSON)
         .body("{\"employeeId\":7,\"state\":\"UNKNOWN\"}")
         .when()
-        .put("/service/instance/1")
+        .put("/service/acme/instance/1")
         .then()
             .statusCode(400);
     }
 
     @Test
     void testAddServiceInstance_success() {
-        Mockito.when(serviceManager.addServiceInstance(1L, 7L, ServiceInstanceState.ACTIVE))
+        Mockito.when(serviceManager.addServiceInstance("acme", 1L, 7L, ServiceInstanceState.ACTIVE))
                 .thenReturn(Optional.of(new ServiceInstance(
                         10L, "John Doe", ServiceInstanceState.ACTIVE, 7L)));
 
@@ -247,7 +248,7 @@ class ServiceAPITest {
         .contentType(ContentType.JSON)
         .body("{\"serviceId\":1,\"employeeId\":7,\"state\":\"ACTIVE\"}")
         .when()
-        .post("/service/instance")
+        .post("/service/acme/instance")
         .then()
             .statusCode(201)
             .body("serviceInstanceId", equalTo(10))
@@ -257,37 +258,42 @@ class ServiceAPITest {
 
     @Test
     void testAddServiceInstance_notFound() {
-        Mockito.when(serviceManager.addServiceInstance(99L, 7L, ServiceInstanceState.ACTIVE))
+        Mockito.when(serviceManager.addServiceInstance("acme", 99L, 7L, ServiceInstanceState.ACTIVE))
                 .thenReturn(Optional.empty());
 
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body("{\"serviceId\":99,\"employeeId\":7,\"state\":\"ACTIVE\"}")
         .when()
-        .post("/service/instance")
+        .post("/service/acme/instance")
         .then()
             .statusCode(404);
     }
 
     @Test
     void testDeleteServiceInstance_success() {
-        Mockito.when(serviceManager.deleteServiceInstance(10L)).thenReturn(true);
+        Mockito.when(serviceManager.deleteServiceInstance("acme", 10L)).thenReturn(true);
 
         given().basePath("/api")
         .when()
-        .delete("/service/instance/10")
+        .delete("/service/acme/instance/10")
         .then()
             .statusCode(204);
     }
 
     @Test
     void testDeleteServiceInstance_notFound() {
-        Mockito.when(serviceManager.deleteServiceInstance(99L)).thenReturn(false);
+        Mockito.when(serviceManager.deleteServiceInstance("acme", 99L)).thenReturn(false);
 
         given().basePath("/api")
         .when()
-        .delete("/service/instance/99")
+        .delete("/service/acme/instance/99")
         .then()
             .statusCode(404);
+    }
+
+    @Test
+    void serviceRoutesRequireTenant() {
+        given().basePath("/api").when().get("/service").then().statusCode(404);
     }
 }

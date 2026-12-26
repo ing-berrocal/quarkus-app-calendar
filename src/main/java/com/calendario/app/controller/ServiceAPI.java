@@ -4,7 +4,6 @@
  */
 package com.calendario.app.controller;
 
-import java.net.URI;
 import java.util.List;
 
 import org.eclipse.microprofile.jwt.JsonWebToken;
@@ -32,13 +31,15 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.UriInfo;
 
 /**
  *
  * @author ITPB-RH
  */
 //@Authenticated
-@Path("/service")
+@Path("/service/{tenantId}")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @RequestScoped
@@ -48,6 +49,12 @@ public class ServiceAPI {
 
     @Inject
     JsonWebToken jwt;
+
+    @PathParam("tenantId")
+    String tenantId;
+
+    @Context
+    UriInfo uriInfo;
 
     private final ServiceManager serviceManager;
 
@@ -60,20 +67,20 @@ public class ServiceAPI {
     // @RolesAllowed({ "User", "Admin" })
     public List<Service> getAllServices() {
         logger.info("Fetching all services: {}", jwt.getSubject());
-        return serviceManager.findAll();
+        return serviceManager.findAll(tenantId);
     }
 
     @GET
     @Path("/instance")
     public List<ServiceInstance> getServices(@QueryParam("service-id") Long serviceId) {
-        return serviceManager.findByServiceId(serviceId);
+        return serviceManager.findByServiceId(tenantId, serviceId);
     }
 
     @PUT
     @Path("/instance/{id}")
     public Response editServiceInstance(@PathParam("id") Long id,
             @Valid ServiceInstanceRequest request) {
-        return serviceManager.editServiceInstance(id, request.getEmployeeId(), request.getState())
+        return serviceManager.editServiceInstance(tenantId, id, request.getEmployeeId(), request.getState())
                 .map(instance -> Response.ok(instance).build())
                 .orElse(Response.status(Response.Status.NOT_FOUND).build());
     }
@@ -87,9 +94,9 @@ public class ServiceAPI {
         }
 
         return serviceManager.addServiceInstance(
-                        request.getServiceId(), request.getEmployeeId(), request.getState())
+                        tenantId, request.getServiceId(), request.getEmployeeId(), request.getState())
                 .map(instance -> Response.created(
-                        URI.create("/service/instance/" + instance.serviceInstanceId()))
+                        uriInfo.getAbsolutePathBuilder().path(instance.serviceInstanceId().toString()).build())
                         .entity(instance).build())
                 .orElse(Response.status(Response.Status.NOT_FOUND).build());
     }
@@ -97,7 +104,7 @@ public class ServiceAPI {
     @DELETE
     @Path("/instance/{id}")
     public Response deleteServiceInstance(@PathParam("id") Long id) {
-        if (serviceManager.deleteServiceInstance(id)) {
+        if (serviceManager.deleteServiceInstance(tenantId, id)) {
             return Response.noContent().build();
         }
         return Response.status(Response.Status.NOT_FOUND).build();
@@ -106,13 +113,7 @@ public class ServiceAPI {
     @GET
     @Path("/by/{id}")
     public Response getServicesById(@PathParam("id") Long serviceId) {
-        try {
-            Service byId = serviceManager.findById(serviceId);
-            return Response.ok(byId).build();
-        } catch (Exception e) {
-            logger.info("Error fetching service by ID: {}", serviceId, e);
-        }
-        return Response.status(Response.Status.NOT_FOUND).build();
+        return Response.ok(serviceManager.findById(tenantId, serviceId)).build();
     }
 
     @POST
@@ -126,12 +127,10 @@ public class ServiceAPI {
                 serviceRequest.getServiceConcurrency(),
                 Boolean.TRUE);
 
-        var created = serviceManager.persist(serviceParam);
+        var created = serviceManager.persist(tenantId, serviceParam);
 
-        if (created != null && created.serviceId() != null) {
-            return Response.created(URI.create("/service/by/" + created.serviceId())).entity(created).build();
-        }
-        return Response.status(Response.Status.CREATED).build();
+        return Response.created(uriInfo.getAbsolutePathBuilder().path("by")
+                .path(created.serviceId().toString()).build()).entity(created).build();
     }
 
     @PUT
@@ -148,7 +147,7 @@ public class ServiceAPI {
                 Boolean.TRUE);
 
 
-        serviceManager.editService(serviceParam);
+        serviceManager.editService(tenantId, serviceParam);
 
         return Response.ok().build();
     }
@@ -157,12 +156,7 @@ public class ServiceAPI {
     @Path("/status/{id}")
     public Response editStatus(@PathParam("id") Long id,
             @Valid ServiceStatusRequest statusRequest) {
-        try {
-            serviceManager.changeState(id, statusRequest.getState());
-        } catch (RuntimeException e) {
-            logger.info("Error changing service status: {}", id, e);
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
+        serviceManager.changeState(tenantId, id, statusRequest.getState());
         return Response.ok().build();
     }
 }

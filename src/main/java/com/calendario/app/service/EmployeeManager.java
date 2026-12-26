@@ -13,16 +13,15 @@ public class EmployeeManager {
     @Inject
     private EmployeeResource employeeResource;
 
-    public List<Employee> listEmployees() {
-        return employeeResource.listEmployees();
+    public List<Employee> listEmployees(String tenantId) {
+        return employeeResource.listEmployees(tenantId);
     }
 
-    public boolean updateEmployeeName(Long id, String fullName) {
-        return employeeResource.updateEmployeeName(id, fullName);
+    public boolean updateEmployeeName(String tenantId, Long id, String fullName) {
+        return employeeResource.updateEmployeeName(tenantId, id, fullName);
     }
 
-    public Long createEmployee(Employee employee) {
-        // Create employee
-        return employeeResource.addEmployee(employee);
+    public Long createEmployee(String tenantId, Employee employee) {
+        return employeeResource.addEmployee(tenantId, employee);
     }
 }

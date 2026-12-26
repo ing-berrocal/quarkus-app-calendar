@@ -21,6 +21,33 @@ public class ServiceAvailabilityRuleManager {
     @Inject
     private ServiceRepository serviceRepository;
 
+    private void requireTenantService(String tenant, Long serviceId) {
+        if (serviceRepository.getServiceById(tenant, serviceId).isEmpty()) {
+            throw new jakarta.ws.rs.NotFoundException("Service not found");
+        }
+    }
+
+    public List<ServiceAvailabilityRule> findByServiceId(String tenant, Long serviceId) {
+        requireTenantService(tenant, serviceId);
+        return ruleRepository.findByServiceId(serviceId);
+    }
+
+    public ServiceAvailabilityRule create(String tenant, Long serviceId, ServiceAvailabilityRuleRequest request) {
+        requireTenantService(tenant, serviceId);
+        return ruleRepository.create(serviceId, request);
+    }
+
+    public ServiceAvailabilityRule update(
+            String tenant, Long serviceId, Long ruleId, ServiceAvailabilityRuleRequest request) {
+        requireTenantService(tenant, serviceId);
+        return ruleRepository.update(serviceId, ruleId, request);
+    }
+
+    public void delete(String tenant, Long serviceId, Long ruleId) {
+        requireTenantService(tenant, serviceId);
+        ruleRepository.delete(serviceId, ruleId);
+    }
+
     public List<ServiceAvailabilityRule> findByServiceId(Long serviceId) {
         if (serviceRepository.getServiceById(serviceId).isEmpty()) {
             throw new jakarta.ws.rs.NotFoundException("Service not found");

@@ -20,8 +20,10 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.UriInfo;
 
-@Path("/service/{serviceId}/availability-rules")
+@Path("/service/{tenantId}/{serviceId}/availability-rules")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @RequestScoped
@@ -30,17 +32,23 @@ public class ServiceAvailabilityRuleAPI {
     @Inject
     private ServiceAvailabilityRuleManager ruleManager;
 
+    @PathParam("tenantId")
+    String tenantId;
+
+    @Context
+    UriInfo uriInfo;
+
     @GET
     public List<ServiceAvailabilityRule> getRules(@PathParam("serviceId") Long serviceId) {
-        return ruleManager.findByServiceId(serviceId);
+        return ruleManager.findByServiceId(tenantId, serviceId);
     }
 
     @POST
     public Response createRule(
             @PathParam("serviceId") Long serviceId,
             @Valid ServiceAvailabilityRuleRequest request) {
-        ServiceAvailabilityRule created = ruleManager.create(serviceId, request);
-        URI location = URI.create("/service/" + serviceId + "/availability-rules/" + created.id());
+        ServiceAvailabilityRule created = ruleManager.create(tenantId, serviceId, request);
+        URI location = uriInfo.getAbsolutePathBuilder().path(created.id().toString()).build();
         return Response.created(location).entity(created).build();
     }
 
@@ -50,7 +58,7 @@ public class ServiceAvailabilityRuleAPI {
             @PathParam("serviceId") Long serviceId,
             @PathParam("ruleId") Long ruleId,
             @Valid ServiceAvailabilityRuleRequest request) {
-        return ruleManager.update(serviceId, ruleId, request);
+        return ruleManager.update(tenantId, serviceId, ruleId, request);
     }
 
     @DELETE
@@ -58,7 +66,7 @@ public class ServiceAvailabilityRuleAPI {
     public Response deleteRule(
             @PathParam("serviceId") Long serviceId,
             @PathParam("ruleId") Long ruleId) {
-        ruleManager.delete(serviceId, ruleId);
+        ruleManager.delete(tenantId, serviceId, ruleId);
         return Response.noContent().build();
     }
 }

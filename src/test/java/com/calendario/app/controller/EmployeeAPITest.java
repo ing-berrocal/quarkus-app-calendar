@@ -22,11 +22,11 @@ class EmployeeAPITest {
 
     @Test
     void testListEmployees_success() {
-        Mockito.when(employeeManager.listEmployees())
+        Mockito.when(employeeManager.listEmployees("acme"))
                 .thenReturn(java.util.List.of(                new Employee(1L, "John Doe"), new Employee(2L, "Jane Roe")));
 
         given().basePath("/api")
-        .when().get("/employee")
+        .when().get("/employee/acme")
         .then()
             .statusCode(200)
             .body("size()", equalTo(2))
@@ -36,10 +36,10 @@ class EmployeeAPITest {
 
     @Test
     void testListEmployees_empty() {
-        Mockito.when(employeeManager.listEmployees()).thenReturn(java.util.List.of());
+        Mockito.when(employeeManager.listEmployees("acme")).thenReturn(java.util.List.of());
 
         given().basePath("/api")
-        .when().get("/employee")
+        .when().get("/employee/acme")
         .then()
             .statusCode(200)
             .body("size()", equalTo(0));
@@ -50,12 +50,12 @@ class EmployeeAPITest {
         EmployeeRequest req = new EmployeeRequest();
         req.setFullName("New Name");
 
-        Mockito.when(employeeManager.updateEmployeeName(5L, "New Name")).thenReturn(true);
+        Mockito.when(employeeManager.updateEmployeeName("acme", 5L, "New Name")).thenReturn(true);
 
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body(req)
-        .when().put("/employee/5")
+        .when().put("/employee/acme/5")
         .then()
             .statusCode(200)
             .body("id", equalTo(5))
@@ -67,12 +67,12 @@ class EmployeeAPITest {
         EmployeeRequest req = new EmployeeRequest();
         req.setFullName("New Name");
 
-        Mockito.when(employeeManager.updateEmployeeName(Mockito.anyLong(), Mockito.anyString())).thenReturn(false);
+        Mockito.when(employeeManager.updateEmployeeName("other", 99L, "New Name")).thenReturn(false);
 
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body(req)
-        .when().put("/employee/99")
+        .when().put("/employee/other/99")
         .then()
             .statusCode(404);
     }
@@ -85,7 +85,7 @@ class EmployeeAPITest {
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body(req)
-        .when().put("/employee/5")
+        .when().put("/employee/acme/5")
         .then()
             .statusCode(400)
             .body("errors.field", hasItem("fullName"));
@@ -96,18 +96,18 @@ class EmployeeAPITest {
         EmployeeRequest req = new EmployeeRequest();
         req.setFullName("John Doe");
 
-        Mockito.when(employeeManager.createEmployee(Mockito.any())).thenReturn(7L);
+        Mockito.when(employeeManager.createEmployee(Mockito.eq("acme"), Mockito.any())).thenReturn(7L);
 
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body(req)
-        .when().post("/employee")
+        .when().post("/employee/acme")
         .then()
             .statusCode(201)
             .body("id", equalTo(7))
             .body("fullName", equalTo("John Doe"));
 
-        Mockito.verify(employeeManager).createEmployee(Mockito.any());
+        Mockito.verify(employeeManager).createEmployee(Mockito.eq("acme"), Mockito.any());
     }
 
     @Test
@@ -118,7 +118,7 @@ class EmployeeAPITest {
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body(req)
-        .when().post("/employee")
+        .when().post("/employee/acme")
         .then()
             .statusCode(400)
             .body("message", equalTo("Validation failed"))
@@ -134,11 +134,28 @@ class EmployeeAPITest {
         given().basePath("/api")
         .contentType(ContentType.JSON)
         .body(req)
-        .when().post("/employee")
+        .when().post("/employee/acme")
         .then()
             .statusCode(400)
             .body("message", equalTo("Validation failed"))
             .body("errors", not(empty()))
             .body("errors.field", hasItem("fullName"));
+    }
+
+    @Test
+    void testTenantRequired() {
+        given().basePath("/api").when().get("/employee").then().statusCode(404);
+    }
+
+    @Test
+    void testAddEmployee_unknownTenant() {
+        Mockito.when(employeeManager.createEmployee(Mockito.eq("unknown"), Mockito.any()))
+                .thenThrow(new jakarta.ws.rs.NotFoundException("Tenant not found"));
+
+        given().basePath("/api")
+                .contentType(ContentType.JSON)
+                .body("{\"fullName\":\"John Doe\"}")
+                .when().post("/employee/unknown")
+                .then().statusCode(404);
     }
 }
