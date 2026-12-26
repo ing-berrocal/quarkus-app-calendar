@@ -8,13 +8,16 @@ import com.calendario.app.service.CustomerManager;
 
 import io.quarkus.security.Authenticated;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;  
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -31,15 +34,20 @@ public class CustomerAPI {
     }
 
     @GET
-    public Response getCustomers() {
-        return Response.ok(customerManager.getCustomers()).build();
+    public Response getCustomers(@QueryParam("tenant") @Size(max = 10) String tenant) {
+        return Response.ok(tenant == null
+                ? customerManager.getCustomers()
+                : customerManager.getCustomers(tenant)).build();
     }
 
     @POST
     @Path("/by-document")
     public Response getCustomerByDocument(CustomerRequest customerRequest) {
 
-        return customerManager.getCustomerByDocumentNumber(customerRequest.getDocumentNumber())
+        return (customerRequest.getTenant() == null
+                ? customerManager.getCustomerByDocumentNumber(customerRequest.getDocumentNumber())
+                : customerManager.getCustomerByDocumentNumber(
+                        customerRequest.getDocumentNumber(), customerRequest.getTenant()))
             .map(customer -> Response.ok(customer).build())
             .orElseGet(() -> Response.status(Response.Status.NOT_FOUND).build()
             );
@@ -47,8 +55,11 @@ public class CustomerAPI {
 
     @POST
     @Path("/search")
-    public Response getSearched(SearchRequest customerRequest) {
-        return Response.ok(customerManager.searchCustomer(customerRequest.getText())).build();
+    public Response getSearched(@Valid SearchRequest customerRequest) {
+        return Response.ok(customerRequest.getTenant() == null
+                ? customerManager.searchCustomer(customerRequest.getText())
+                : customerManager.searchCustomer(
+                        customerRequest.getText(), customerRequest.getTenant())).build();
     }
 
     @POST
@@ -68,6 +79,7 @@ public class CustomerAPI {
         customer.setAddress(customerRequest.getAddress());
         customer.setEmail(customerRequest.getEmail());
         customer.setState(true);
+        customer.setTenant(customerRequest.getTenant());
 
         customerManager.addCustomer(customer);
         
@@ -87,6 +99,7 @@ public class CustomerAPI {
         customer.setDocumentNumber(customerRequest.getDocumentNumber());    
         customer.setTelephone(customerRequest.getTelephone());
         customer.setAddress(customerRequest.getAddress());
+        customer.setTenant(customerRequest.getTenant());
         //customer.setState(true);
         customerManager.updateTercero(customerRequest.getId(), customer);
         
@@ -95,8 +108,9 @@ public class CustomerAPI {
 
     @GET
     @Path("/by-id/{id}")
-    public Response getCustomerById(@jakarta.ws.rs.PathParam("id") Long id) {
-        return customerManager.getCustomerById(id)
+    public Response getCustomerById(@PathParam("id") Long id,
+            @QueryParam("tenant") @Size(max = 10) String tenant) {
+        return (tenant == null ? customerManager.getCustomerById(id) : customerManager.getCustomerById(id, tenant))
             .map(customer -> Response.ok(customer).build())
             .orElseGet(() -> Response.status(Response.Status.NOT_FOUND).build());
     }

@@ -21,6 +21,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -51,20 +52,34 @@ public class AppointmentAPI {
         @QueryParam("queryDate")
         LocalDate queryDate,
         @QueryParam("queryService")
-        Optional<Long> queryService) {
-        return appointmentManager.getAppointment(queryDate,queryService);
+        Optional<Long> queryService,
+        @QueryParam("tenant")
+        @Size(max = 10)
+        String tenant) {
+        return appointmentManager.getAppointment(queryDate, queryService, tenant);
+    }
+
+    public List<AppointmentView> getAppointments(LocalDate queryDate, Optional<Long> queryService) {
+        return getAppointments(queryDate, queryService, null);
     }
 
     @GET
     @Path("/schedule")
     public List<AppointmentView> getCalendarAppointments( 
         @QueryParam("queryDate")
-        LocalDate queryDate) {
+        LocalDate queryDate,
+        @QueryParam("tenant")
+        @Size(max = 10)
+        String tenant) {
         
             LocalDate initDate = queryDate.plusDays(-15);
             LocalDate endDate = queryDate.plusDays(15);
             
-        return appointmentManager.getRangeAppointment(initDate,endDate);
+        return appointmentManager.getRangeAppointment(initDate, endDate, tenant);
+    }
+
+    public List<AppointmentView> getCalendarAppointments(LocalDate queryDate) {
+        return getCalendarAppointments(queryDate, null);
     }
 
     @POST
@@ -80,7 +95,9 @@ public class AppointmentAPI {
         appointmentRequest.getRequestTimeEnd(),
         appointmentRequest.getServiceId(),
         appointmentRequest.getEmployeeId(),
-        appointmentRequest.getCustomerId()); 
+        appointmentRequest.getCustomerId(),
+        appointmentRequest.getTenant(),
+        null);
 
         Appointment createdAppointment = appointmentManager.createAppointment(appointment);
 
@@ -100,7 +117,9 @@ public class AppointmentAPI {
         appointmentRequest.getRequestTimeEnd(),
         appointmentRequest.getServiceId(),
         appointmentRequest.getEmployeeId(),
-        appointmentRequest.getCustomerId()); 
+        appointmentRequest.getCustomerId(),
+        appointmentRequest.getTenant(),
+        null);
 
         Appointment createdAppointment = appointmentManager.createAppointment(appointment);
 
@@ -121,6 +140,8 @@ public class AppointmentAPI {
         appointmentRequest.getRequestTimeEnd(),
         appointmentRequest.getServiceId(),
         appointmentRequest.getEmployeeId(),
+        null,
+        appointmentRequest.getTenant(),
         null);
 
         Appointment updatedAppointment = appointmentManager.updateAppointment(appointment);
@@ -135,7 +156,8 @@ public class AppointmentAPI {
                     schema = @Schema(implementation = Appointment.class)))
     public Response editAppointmentStatus(@Valid AppointmentStatusRequest appointmentRequest) {
 
-        Appointment appointment = new Appointment(appointmentRequest.getAppointmentId(),null,null,null,null,null,null);
+        Appointment appointment = new Appointment(appointmentRequest.getAppointmentId(), null, null, null,
+                null, null, null, appointmentRequest.getTenant(), null);
 
         Appointment updatedAppointment = appointmentManager.updateAppoimentStatus(
                 appointment,

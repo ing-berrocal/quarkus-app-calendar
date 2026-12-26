@@ -5,6 +5,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 public class AppointmentStatusRequest {
 
@@ -22,6 +23,9 @@ public class AppointmentStatusRequest {
 
     @NotBlank
     private String note;
+
+    @Size(max = 10)
+    private String tenant;
 
     public void setAppointmentId(Long appointmentId) {
         this.appointmentId = appointmentId;
@@ -45,5 +49,13 @@ public class AppointmentStatusRequest {
 
     public String getNote() {
         return note;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
+    }
+
+    public String getTenant() {
+        return tenant;
     }
 }

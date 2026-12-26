@@ -82,6 +82,18 @@ class CustomerAPITest {
     }
 
     @Test
+    void testGetCustomers_filtersByTenant() {
+        Mockito.when(customerManager.getCustomers("tenant-a")).thenReturn(List.of());
+
+        given().basePath("/api")
+        .queryParam("tenant", "tenant-a")
+        .when().get("/customer")
+        .then().statusCode(200).body("$", hasSize(0));
+
+        Mockito.verify(customerManager).getCustomers("tenant-a");
+    }
+
+    @Test
     void testGetCustomerByDocument_found() {
         
         // Arrange
@@ -139,6 +151,7 @@ class CustomerAPITest {
         request.setTelephone("555666777");
         request.setAddress("Calle 123");
         request.setEmail("carlos@example.com");
+        request.setTenant("tenant-a");
 
         // Mock that customer doesn't exist
         Mockito.when(customerManager.getCustomerByDocumentNumber("11223344"))
@@ -163,6 +176,7 @@ class CustomerAPITest {
             .body("telephone", equalTo("555666777"))
             .body("address", equalTo("Calle 123"))
             .body("email", equalTo("carlos@example.com"))
+            .body("tenant", equalTo("tenant-a"))
             .body("state", equalTo(true));
     }
 

@@ -37,6 +37,9 @@ public class TerceroEntity {
     @Column(name = "t_state", nullable = false)
     private Boolean state;
 
+    @Column(name = "tenant", length = 10)
+    private String tenant;
+
     // Default constructor
     public TerceroEntity() {}
 
@@ -95,5 +98,13 @@ public class TerceroEntity {
 
     public void setState(Boolean state) {
         this.state = state;
+    }
+
+    public String getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
     }
 }

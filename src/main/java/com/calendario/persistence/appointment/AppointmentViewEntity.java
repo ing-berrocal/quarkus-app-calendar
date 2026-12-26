@@ -17,7 +17,10 @@ import jakarta.persistence.Table;
 @NamedQueries({
         @NamedQuery(name = "AppointmentView.byDate", query = "from AppointmentViewEntity where appointmentDate = :queryDate"),
         @NamedQuery(name = "AppointmentView.byServiceId", query = "from AppointmentViewEntity where appointmentDate = :queryDate AND serviceId = :serviceId"),
-        @NamedQuery(name = "AppointmentView.byRangeDate", query = "from AppointmentViewEntity where appointmentDate BETWEEN :initDate AND :endDate")
+        @NamedQuery(name = "AppointmentView.byRangeDate", query = "from AppointmentViewEntity where appointmentDate BETWEEN :initDate AND :endDate"),
+        @NamedQuery(name = "AppointmentView.byDateAndTenant", query = "from AppointmentViewEntity where appointmentDate = :queryDate AND tenant = :tenant"),
+        @NamedQuery(name = "AppointmentView.byServiceIdAndTenant", query = "from AppointmentViewEntity where appointmentDate = :queryDate AND serviceId = :serviceId AND tenant = :tenant"),
+        @NamedQuery(name = "AppointmentView.byRangeDateAndTenant", query = "from AppointmentViewEntity where appointmentDate BETWEEN :initDate AND :endDate AND tenant = :tenant")
 })
 @Table(name = "view_appointment", schema = "public")
 public class AppointmentViewEntity {
@@ -61,6 +64,9 @@ public class AppointmentViewEntity {
 
     @Column(name = "customer_id", nullable = false)
     private Long customerId;
+
+    @Column(name = "tenant", length = 10)
+    private String tenant;
 
     // Default constructor
     public AppointmentViewEntity() {
@@ -153,6 +159,14 @@ public class AppointmentViewEntity {
 
     public Long getCustomerId() {
         return customerId;
+    }
+
+    public String getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
     }
 
     public void setEmail(String email) {

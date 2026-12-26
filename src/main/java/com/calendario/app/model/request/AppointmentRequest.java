@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 public class AppointmentRequest {
 
@@ -22,6 +23,8 @@ public class AppointmentRequest {
     private Long employeeId;
     @Positive
     private Long customerId;
+    @Size(max = 10)
+    private String tenant;
 
     public LocalDate getRequestDate() {
         return requestDate;
@@ -63,5 +66,13 @@ public class AppointmentRequest {
 
     public void setRequestTimeEnd(LocalTime requestTimeEnd) {
         this.requestTimeEnd = requestTimeEnd;
+    }
+
+    public String getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
     }
 }

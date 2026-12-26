@@ -30,13 +30,16 @@ join public.tenant_users tu on e.tenant = tu.tenant;
 -- drop table public.tercero;
 create table public.tercero(
     id serial not null,
+    tenant varchar(10),
     document_number varchar(100) not null,
 	fullname varchar(200) not null,
     telephone_number varchar(100) not null,
 	address_ varchar(100) not null,
 	email varchar(100) not null,
 	t_state varchar(100) not null,
-    CONSTRAINT PK_TERCERO primary key(id)
+    CONSTRAINT PK_TERCERO primary key(id),
+    CONSTRAINT FK_TERCERO_EMPRESA_TENANT
+        FOREIGN KEY(tenant) REFERENCES public.empresa(tenant)
 );
 --OK
 
@@ -121,6 +124,7 @@ drop table public.appointment_status_history;
 drop table public.appointment;
 create table public.appointment(
     id serial not null,       
+    tenant varchar(10),
     service_id int,
     employee_id int,
 	customer_id int,
@@ -131,6 +135,8 @@ create table public.appointment(
 	updated_date timestamp without time zone not null,
     status varchar(10) not null,
     CONSTRAINT PK_appointment primary key(id),
+    CONSTRAINT FK_APPOINTMENT_EMPRESA_TENANT
+        FOREIGN KEY(tenant) REFERENCES public.empresa(tenant),
     CONSTRAINT FK_appointment_service FOREIGN KEY(service_id) REFERENCES public.service(id),
     CONSTRAINT FK_appointment_employee FOREIGN KEY(employee_id) REFERENCES public.employee(id)
 );
@@ -168,6 +174,7 @@ a.appointment_time,
 a.appointment_time_end,
 a.service_id,
 a.employee_id,
+a.tenant,
 ss.title as description, 
 t.id as customer_id,
 t.fullname as customer_name,

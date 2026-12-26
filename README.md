@@ -61,6 +61,21 @@ availability checks continue to consider appointments in every status.
 The database is expected to contain enum names; legacy `A`/`C` values are not
 converted by the application.
 
+## Tenant-scoped appointments and customers
+
+Appointment create/edit/status request bodies accept an optional `tenant` code.
+Appointment calendar endpoints accept `tenant` as a query parameter. Customer
+create/update and lookup/search request bodies accept the same code; customer
+list and by-ID endpoints accept it as a query parameter. The code is nullable,
+limited to 10 characters, and references `public.empresa.tenant`. Supplying it
+filters reads to that tenant; omitting it preserves the existing unfiltered
+behavior. This is a data filter, not authorization.
+
+Before deploying to an existing database, run
+`infra/migrate-tenant-appointment-tercero.sql` once. It adds nullable tenant
+columns to `appointment` and `tercero`, creates their company foreign keys, and
+recreates `view_appointment` with the appointment tenant.
+
 ## Appointment statistics
 
 `GET /api/statics/appoinment` returns monthly counts of appointments by their

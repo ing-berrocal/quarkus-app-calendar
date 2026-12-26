@@ -43,6 +43,7 @@ public class AppointmentRepository {
         appointmentEntity.setServiceId(appointment.serviceId());
         appointmentEntity.setEmployeeId(appointment.employeeId());
         appointmentEntity.setCustomerId(appointment.customerId());
+        appointmentEntity.setTenant(appointment.tenant());
         appointmentEntity.setCreatedDate(LocalDateTime.now());
         appointmentEntity.setUpdatedDate(LocalDateTime.now());
 
@@ -58,8 +59,13 @@ public class AppointmentRepository {
 
     @Transactional
     public Appointment editStatus(Long appointmentId, AppointmentStatus status, String note) {
+        return editStatus(appointmentId, status, note, null);
+    }
+
+    @Transactional
+    public Appointment editStatus(Long appointmentId, AppointmentStatus status, String note, String tenant) {
         AppointmentEntity byId = appointmentRepository.findById(appointmentId);
-        if (byId == null) {
+        if (byId == null || (tenant != null && !tenant.equals(byId.getTenant()))) {
             throw new AppointmentException("Appointment doesn't exist");
         }
 
@@ -91,7 +97,8 @@ public class AppointmentRepository {
     @Transactional
     public Appointment editAppointment(Appointment appointment) {
         AppointmentEntity byId = appointmentRepository.findById(appointment.id());
-        if (byId == null) {
+        if (byId == null || (appointment.tenant() != null && byId.getTenant() != null
+                && !appointment.tenant().equals(byId.getTenant()))) {
             throw new AppointmentException("Appointment doesn't exist");
         }
 
@@ -104,6 +111,9 @@ public class AppointmentRepository {
         byId.setAppointmentDate(appointment.date());
         byId.setAppointmentTime(appointment.startTime());
         byId.setAppointmentTimeEnd(appointment.endTime());
+        if (appointment.tenant() != null) {
+            byId.setTenant(appointment.tenant());
+        }
         byId.setUpdatedDate(LocalDateTime.now());
         appointmentRepository.persistAndFlush(byId);
 
@@ -135,6 +145,11 @@ public class AppointmentRepository {
 
     public boolean isAvailable(Long appointmentId, LocalDate queryDate,
             LocalTime queryTime, Long serviceId, Long employeeId) {
+        return isAvailable(appointmentId, queryDate, queryTime, serviceId, employeeId, null);
+    }
+
+    public boolean isAvailable(Long appointmentId, LocalDate queryDate,
+            LocalTime queryTime, Long serviceId, Long employeeId, String tenant) {
         if (serviceId == null && employeeId == null) {
             return true;
         }
@@ -153,6 +168,10 @@ public class AppointmentRepository {
         } else {
             query += " AND employeeId = :employeeId";
             parameters.and("employeeId", employeeId);
+        }
+        if (tenant != null) {
+            query += " AND tenant = :tenant";
+            parameters.and("tenant", tenant);
         }
         return appointmentRepository.count(query, parameters) == 0L;
     }
@@ -181,15 +200,27 @@ public class AppointmentRepository {
     }
 
     public List<AppointmentView> getAppointmentList(LocalDate queryDate, Optional<Long> serviceId){
-        return getStreamAppointment(queryDate, serviceId)
+        return getAppointmentList(queryDate, serviceId, null);
+    }
+
+    public List<AppointmentView> getAppointmentList(LocalDate queryDate, Optional<Long> serviceId, String tenant) {
+        return getStreamAppointment(queryDate, serviceId, tenant)
         .map(a -> toAppointmentView(a, true))
         .toList();
     }
     
     public List<AppointmentView> getAppointmentList(LocalDate initDate, LocalDate endDate) {
+        return getAppointmentList(initDate, endDate, null);
+    }
+
+    public List<AppointmentView> getAppointmentList(LocalDate initDate, LocalDate endDate, String tenant) {
         //byRangeDate
-        return appointmentViewRepository.list("#AppointmentView.byRangeDate",Parameters.with("initDate", initDate)
-        .and("endDate", endDate))
+        String query = tenant == null ? "#AppointmentView.byRangeDate" : "#AppointmentView.byRangeDateAndTenant";
+        Parameters parameters = Parameters.with("initDate", initDate).and("endDate", endDate);
+        if (tenant != null) {
+            parameters.and("tenant", tenant);
+        }
+        return appointmentViewRepository.list(query, parameters)
         .stream()
         .map(a -> toAppointmentView(a, false))
         .toList();
@@ -222,23 +253,38 @@ public class AppointmentRepository {
                 .getResultList();
     }
 
-    private Stream<AppointmentViewEntity> getStreamAppointment(LocalDate queryDate, Optional<Long> serviceId){
-        return serviceId.map(id->
-            appointmentViewRepository.list("#AppointmentView.byServiceId",Parameters.with("queryDate", queryDate).and("serviceId", id))
-        )
-        .orElseGet(()->
-            appointmentViewRepository.list("#AppointmentView.byDate",Parameters.with("queryDate", queryDate))
-        )
-        .stream();
+    private Stream<AppointmentViewEntity> getStreamAppointment(LocalDate queryDate,
+            Optional<Long> serviceId, String tenant) {
+        String queryName;
+        Parameters parameters = Parameters.with("queryDate", queryDate);
+        if (serviceId.isPresent()) {
+            parameters.and("serviceId", serviceId.get());
+            queryName = tenant == null ? "#AppointmentView.byServiceId" : "#AppointmentView.byServiceIdAndTenant";
+        } else {
+            queryName = tenant == null ? "#AppointmentView.byDate" : "#AppointmentView.byDateAndTenant";
+        }
+        if (tenant != null) {
+            parameters.and("tenant", tenant);
+        }
+        return appointmentViewRepository.list(queryName, parameters).stream();
     }
 
     public boolean hasActiveAppointmentForService(Long customerId, Long serviceId) {
+        return hasActiveAppointmentForService(customerId, serviceId, null);
+    }
+
+    public boolean hasActiveAppointmentForService(Long customerId, Long serviceId, String tenant) {
+        String query = "FROM AppointmentEntity a WHERE a.customerId = :customerId "
+                + "AND a.serviceId = :serviceId AND a.status IN :statuses";
+        Parameters parameters = Parameters.with("customerId", customerId).and("serviceId", serviceId)
+                .and("statuses", ACTIVE_STATUSES);
+        if (tenant != null) {
+            query += " AND a.tenant = :tenant";
+            parameters.and("tenant", tenant);
+        }
         long count = appointmentRepository.count(
-            "FROM AppointmentEntity a WHERE a.customerId = :customerId " +
-            "AND a.serviceId = :serviceId " +
-            "AND a.status IN :statuses",
-            Parameters.with("customerId", customerId).and("serviceId", serviceId)
-                    .and("statuses", ACTIVE_STATUSES)
+            query,
+            parameters
         );
         
         return count > 0;
@@ -247,7 +293,7 @@ public class AppointmentRepository {
     private Appointment toAppointment(AppointmentEntity entity, boolean includeDate) {
         return new Appointment(entity.getId(), includeDate ? entity.getAppointmentDate() : null, entity.getAppointmentTime(),
                 entity.getAppointmentTimeEnd(), entity.getServiceId(), entity.getEmployeeId(), entity.getCustomerId(),
-                AppointmentStatus.valueOf(entity.getStatus()));
+                entity.getTenant(), AppointmentStatus.valueOf(entity.getStatus()));
     }
 
     private AppointmentView toAppointmentView(AppointmentViewEntity entity, boolean includeCustomerId) {
@@ -256,7 +302,7 @@ public class AppointmentRepository {
                 entity.getAppointmentTimeEnd(), entity.getServiceId(), entity.getEmployeeId(),
                 includeCustomerId ? entity.getCustomerId() : null,
                 entity.getFullname(), entity.getEmail(), entity.getTelephoneNumber(), entity.getServiceDescription(),
-                status.isActive(), status);
+                status.isActive(), status, entity.getTenant());
     }
 
 }

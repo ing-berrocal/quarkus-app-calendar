@@ -19,12 +19,18 @@ public record Appointment
         Long serviceId,
         Long employeeId,
         Long customerId,
+        String tenant,
         AppointmentStatus status
         ){
 
     public Appointment(Long id, LocalDate date, LocalTime startTime, LocalTime endTime,
             Long serviceId, Long employeeId, Long customerId) {
-        this(id, date, startTime, endTime, serviceId, employeeId, customerId, null);
+        this(id, date, startTime, endTime, serviceId, employeeId, customerId, null, null);
+    }
+
+    public Appointment(Long id, LocalDate date, LocalTime startTime, LocalTime endTime,
+            Long serviceId, Long employeeId, Long customerId, AppointmentStatus status) {
+        this(id, date, startTime, endTime, serviceId, employeeId, customerId, null, status);
     }
 
     public LocalTime time() {

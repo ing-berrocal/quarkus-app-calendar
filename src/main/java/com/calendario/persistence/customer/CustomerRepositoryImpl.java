@@ -29,10 +29,27 @@ public class CustomerRepositoryImpl {
                 .map(this::toDomain).toList();
     }
 
+    public List<Customer> findAll(String tenant) {
+        if (tenant == null) {
+            return findAll();
+        }
+        return terceroEntityRepository.list("tenant", Sort.by("fullName"), tenant).stream()
+                .map(this::toDomain).toList();
+    }
+
     public List<Customer> findByText(String text) {
         return terceroEntityRepository.list("lower(telephone) LIKE ?1", "%" + text.toLowerCase() + "%")
                 .stream()
                 .map(this::toDomain).toList();
+    }
+
+    public List<Customer> findByText(String text, String tenant) {
+        if (tenant == null) {
+            return findByText(text);
+        }
+        return terceroEntityRepository.list(
+                "tenant = ?1 AND lower(telephone) LIKE ?2", tenant, "%" + text.toLowerCase() + "%")
+                .stream().map(this::toDomain).toList();
     }
 
     public Optional<Customer> findById(Long id) {
@@ -40,14 +57,38 @@ public class CustomerRepositoryImpl {
                 .map(this::toDomain);
     }
 
+    public Optional<Customer> findById(Long id, String tenant) {
+        if (tenant == null) {
+            return findById(id);
+        }
+        return terceroEntityRepository.find("id = ?1 AND tenant = ?2", id, tenant)
+                .firstResultOptional().map(this::toDomain);
+    }
+
     public Optional<Customer> findByEmail(String email) {
         return terceroEntityRepository
                 .find("email", email).firstResultOptional().map(this::toDomain);
     }
 
+    public Optional<Customer> findByEmail(String email, String tenant) {
+        if (tenant == null) {
+            return findByEmail(email);
+        }
+        return terceroEntityRepository.find("email = ?1 AND tenant = ?2", email, tenant)
+                .firstResultOptional().map(this::toDomain);
+    }
+
     public Optional<Customer> findByDocumentNumber(String documentNumber) {
         return terceroEntityRepository.
                 find("documentNumber", documentNumber).firstResultOptional().map(this::toDomain);
+    }
+
+    public Optional<Customer> findByDocumentNumber(String documentNumber, String tenant) {
+        if (tenant == null) {
+            return findByDocumentNumber(documentNumber);
+        }
+        return terceroEntityRepository.find("documentNumber = ?1 AND tenant = ?2", documentNumber, tenant)
+                .firstResultOptional().map(this::toDomain);
     }
 
     public void save(Customer tercero) {
@@ -67,6 +108,7 @@ public class CustomerRepositoryImpl {
         terceroEntity.setTelephone(tercero.getTelephone());
         terceroEntity.setAddress(tercero.getAddress());
         terceroEntity.setEmail(tercero.getEmail());
+        terceroEntity.setTenant(tercero.getTenant());
         
         /*
         terceroEntityRepository.update("update TerceroEntity SET fullName = :fullName, documentNumber = :documentNumber, telephone = :telephone, address = :address, email = :email where id = :id",
@@ -94,6 +136,7 @@ public class CustomerRepositoryImpl {
         domain.setAddress(entity.getAddress());
         domain.setEmail(entity.getEmail());
         domain.setState(entity.getState());
+        domain.setTenant(entity.getTenant());
         return domain;
     }
 
@@ -106,6 +149,7 @@ public class CustomerRepositoryImpl {
         entity.setAddress(domain.getAddress());
         entity.setEmail(domain.getEmail());
         entity.setState(domain.getState());
+        entity.setTenant(domain.getTenant());
         return entity;
     }
 }
