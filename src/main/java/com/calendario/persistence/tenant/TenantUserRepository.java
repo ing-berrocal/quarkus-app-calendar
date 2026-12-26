@@ -3,6 +3,7 @@ package com.calendario.persistence.tenant;
 import java.util.List;
 import java.util.Optional;
 
+import com.calendario.app.model.CompanyTenant;
 import com.calendario.app.model.TenantUser;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -11,9 +12,11 @@ import jakarta.transaction.Transactional;
 @ApplicationScoped
 public class TenantUserRepository {
     private final TenantUserEntityRepository entities;
+    private final CompanyTenantEntityRepository companies;
 
-    public TenantUserRepository(TenantUserEntityRepository entities) {
+    public TenantUserRepository(TenantUserEntityRepository entities, CompanyTenantEntityRepository companies) {
         this.entities = entities;
+        this.companies = companies;
     }
 
     public List<TenantUser> findAll() {
@@ -24,8 +27,10 @@ public class TenantUserRepository {
         return entities.list("tenant", tenant).stream().map(this::toModel).toList();
     }
 
-    public List<TenantUser> findByUserId(String userId) {
-        return entities.list("userId", userId).stream().map(this::toModel).toList();
+    public List<CompanyTenant> findCompaniesByUserId(String userId) {
+        return companies.list("userId", userId).stream()
+                .map(company -> new CompanyTenant(company.tenant, company.razonSocial))
+                .toList();
     }
 
     public Optional<TenantUser> findById(String tenant, String userId) {

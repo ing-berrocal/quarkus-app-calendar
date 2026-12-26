@@ -20,6 +20,12 @@ create table public.tenant_users(
     CONSTRAINT FK_TENANT_USERS_EMPRESA
         FOREIGN KEY(tenant) REFERENCES public.empresa(tenant)
 );
+
+create or replace view public.company_tenant as
+select e.tenant, e.razon_social, tu.user_id
+from public.empresa e
+join public.tenant_users tu on e.tenant = tu.tenant;
+
 --OK
 -- drop table public.tercero;
 create table public.tercero(

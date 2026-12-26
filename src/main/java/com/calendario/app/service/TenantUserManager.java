@@ -3,6 +3,7 @@ package com.calendario.app.service;
 import java.util.List;
 import java.util.Optional;
 
+import com.calendario.app.model.CompanyTenant;
 import com.calendario.app.model.TenantUser;
 import com.calendario.persistence.empresa.EmpresaRepository;
 import com.calendario.persistence.tenant.TenantUserRepository;
@@ -29,8 +30,8 @@ public class TenantUserManager {
         return repository.findByTenant(tenant);
     }
 
-    public List<TenantUser> findByUserId(String userId) {
-        return repository.findByUserId(userId);
+    public List<CompanyTenant> findCompaniesByUserId(String userId) {
+        return repository.findCompaniesByUserId(userId);
     }
 
     public Optional<TenantUser> findById(String tenant, String userId) {

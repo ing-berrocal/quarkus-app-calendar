@@ -9,21 +9,23 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.calendario.app.model.TenantUser;
+import com.calendario.app.model.CompanyTenant;
 
 class TenantUserRepositoryTest {
     @Test
-    void queriesAndMapsMembershipsByUserId() {
+    void queriesAndMapsCompaniesByUserId() {
         TenantUserEntityRepository entities = mock(TenantUserEntityRepository.class);
-        TenantUserEntity entity = new TenantUserEntity();
+        CompanyTenantEntityRepository companies = mock(CompanyTenantEntityRepository.class);
+        CompanyTenantEntity entity = new CompanyTenantEntity();
         entity.tenant = "acme";
         entity.userId = "auth0|123";
-        entity.email = "user@example.com";
-        when(entities.list("userId", "auth0|123")).thenReturn(List.of(entity));
+        entity.razonSocial = "Acme Ltd";
+        when(companies.list("userId", "auth0|123")).thenReturn(List.of(entity));
 
-        List<TenantUser> result = new TenantUserRepository(entities).findByUserId("auth0|123");
+        List<CompanyTenant> result = new TenantUserRepository(entities, companies)
+                .findCompaniesByUserId("auth0|123");
 
-        assertEquals(List.of(new TenantUser("acme", "auth0|123", "user@example.com")), result);
-        verify(entities).list("userId", "auth0|123");
+        assertEquals(List.of(new CompanyTenant("acme", "Acme Ltd")), result);
+        verify(companies).list("userId", "auth0|123");
     }
 }
