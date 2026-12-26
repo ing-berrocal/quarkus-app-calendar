@@ -7,8 +7,10 @@ package com.calendario.app.service;
 import com.calendario.app.exception.AppointmentException;
 import com.calendario.app.model.Appointment;
 import com.calendario.app.model.AppointmentStatus;
+import com.calendario.app.model.Customer;
 import com.calendario.app.model.Service;
 import com.calendario.persistence.appointment.AppointmentRepository;
+import com.calendario.persistence.customer.CustomerRepositoryImpl;
 import com.calendario.persistence.employee.EmployeeRepository;
 import com.calendario.persistence.employee.EmployeeEntity;
 import com.calendario.persistence.service.ServiceRepository;
@@ -49,6 +51,9 @@ public class AppointmentManagerTest {
 
     @InjectMock
     EmployeeRepository employeeRepository;
+
+    @InjectMock
+    CustomerRepositoryImpl customerRepository;
     
     @BeforeAll
     public static void setUpClass() {
@@ -212,6 +217,33 @@ public class AppointmentManagerTest {
 
         assertEquals(appointment, appointmentManager.createAppointment(appointment));
         Mockito.verify(serviceRepository, Mockito.never()).getServiceInstanceById(ArgumentMatchers.anyLong());
+    }
+
+    @Test
+    public void createAppointment_validatesRelatedRecordsWithinTenant() {
+        LocalDate date = LocalDate.now();
+        Appointment appointment = new Appointment(null, date, LocalTime.of(10, 0),
+                LocalTime.of(10, 30), 1L, 2L, 3L, "tenant-a", null);
+        Customer customer = new Customer();
+        customer.setTenant("tenant-a");
+        Mockito.when(serviceRepository.getServiceById("tenant-a", 1L))
+                .thenReturn(Optional.of(new Service(1L, "Service", "Description", 30, 1)));
+        Mockito.when(employeeRepository.count("id = ?1 and tenant = ?2", 2L, "tenant-a")).thenReturn(1L);
+        Mockito.when(customerRepository.findById(3L, "tenant-a")).thenReturn(Optional.of(customer));
+        Mockito.when(appointmentRepository.isAvailable(null, date, LocalTime.of(10, 0), 1L, 2L, "tenant-a"))
+                .thenReturn(true);
+        Mockito.when(availabilityRuleManager.isAvailable(
+                "tenant-a", 1L, date, LocalTime.of(10, 0), LocalTime.of(10, 30))).thenReturn(true);
+        Mockito.when(appointmentRepository.addAppointment(ArgumentMatchers.any(Appointment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        appointmentManager.createAppointment(appointment);
+
+        Mockito.verify(serviceRepository).getServiceById("tenant-a", 1L);
+        Mockito.verify(employeeRepository).count("id = ?1 and tenant = ?2", 2L, "tenant-a");
+        Mockito.verify(customerRepository).findById(3L, "tenant-a");
+        Mockito.verify(appointmentRepository).addAppointment(ArgumentMatchers.argThat(
+                saved -> "tenant-a".equals(saved.tenant())));
     }
 
     @Test

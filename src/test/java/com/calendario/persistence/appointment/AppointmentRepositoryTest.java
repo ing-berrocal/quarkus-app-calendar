@@ -189,4 +189,22 @@ class AppointmentRepositoryTest {
         verify(appointments, org.mockito.Mockito.times(2)).count(any(String.class), customerParameters.capture());
         assertEquals(List.of("CREATED", "CONFIRMED"), customerParameters.getValue().map().get("statuses"));
     }
+
+    @Test
+    void scheduleQueryFiltersAppointmentsByTenant() {
+        LocalDate date = LocalDate.of(2026, 12, 21);
+        ServiceEntity service = new ServiceEntity();
+        service.setId(4L);
+        ServiceInstanceEntity instance = new ServiceInstanceEntity();
+        instance.setService(service);
+        when(serviceInstances.findByIdOptional(1L)).thenReturn(Optional.of(instance));
+
+        repository.getAppointment(date, Optional.of(1L), "tenant-a");
+
+        ArgumentCaptor<String> query = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Parameters> parameters = ArgumentCaptor.forClass(Parameters.class);
+        verify(appointments).list(query.capture(), parameters.capture());
+        assertTrue(query.getValue().contains("tenant = :tenant"));
+        assertEquals("tenant-a", parameters.getValue().map().get("tenant"));
+    }
 }

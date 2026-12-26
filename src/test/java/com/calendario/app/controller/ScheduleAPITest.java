@@ -61,6 +61,23 @@ class ScheduleAPITest {
     }
 
     @Test
+    void testGetSchedule_passesTenant() {
+        LocalDate queryDate = LocalDate.of(2025, 10, 16);
+        Long serviceId = 1L;
+        Mockito.when(scheduleManager.getScheduleAvailable(queryDate, serviceId, "tenant-a"))
+                .thenReturn(new Tuple[0]);
+
+        given().basePath("/api")
+                .queryParam("queryDate", queryDate.toString())
+                .queryParam("serviceId", serviceId)
+                .queryParam("tenant", "tenant-a")
+                .when().get("/schedule")
+                .then().statusCode(200).body("$", hasSize(0));
+
+        Mockito.verify(scheduleManager).getScheduleAvailable(queryDate, serviceId, "tenant-a");
+    }
+
+    @Test
     void testGetSchedule_withoutQueryDate() {
         // Arrange
         Long serviceId = 1L;

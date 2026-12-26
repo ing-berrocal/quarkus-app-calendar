@@ -54,31 +54,52 @@ public class ScheduleManager {
     }
 
     public Tuple[] getScheduleAvailable(LocalDate queryDate, Long serviceId) {
+        return getScheduleAvailable(queryDate, serviceId, null);
+    }
 
+    public Tuple[] getScheduleAvailable(LocalDate queryDate, Long serviceId, String tenant) {
         logger.info("Getting available schedule for date {} and service id {}", queryDate, serviceId);
         
-        Service serviceById = serviceBeanImplementation.getService(serviceId);
-        List<ServiceInstance> serviceInstances = serviceBeanImplementation.getInstanceService(serviceId);
+        Service serviceById = tenant == null
+                ? serviceBeanImplementation.getService(serviceId)
+                : serviceBeanImplementation.getService(tenant, serviceId);
+        List<ServiceInstance> serviceInstances = tenant == null
+                ? serviceBeanImplementation.getInstanceService(serviceId)
+                : serviceBeanImplementation.getInstanceService(tenant, serviceId);
 
-        return getScheduleAvailable(queryDate, serviceById, serviceInstances);
+        return getScheduleAvailable(queryDate, serviceById, serviceInstances, tenant);
     }
     
     public Tuple[] getScheduleInstanceAvailable(LocalDate queryDate, Long serviceId,Long serviceInstanceId) {
+        return getScheduleInstanceAvailable(queryDate, serviceId, serviceInstanceId, null);
+    }
+
+    public Tuple[] getScheduleInstanceAvailable(
+            LocalDate queryDate, Long serviceId, Long serviceInstanceId, String tenant) {
         
         logger.info("Getting available schedule for date {} and instance id {}", queryDate, serviceInstanceId);
         
-        Service serviceById = serviceBeanImplementation.getService(serviceId);
+        Service serviceById = tenant == null
+                ? serviceBeanImplementation.getService(serviceId)
+                : serviceBeanImplementation.getService(tenant, serviceId);
 
-        List<ServiceInstance> serviceInstances = serviceBeanImplementation.getInstanceService(serviceId);
+        List<ServiceInstance> serviceInstances = tenant == null
+                ? serviceBeanImplementation.getInstanceService(serviceId)
+                : serviceBeanImplementation.getInstanceService(tenant, serviceId);
 
         ServiceInstance findServiceInstanceOrError = serviceInstances.stream()
         .filter(t -> t.serviceInstanceId().equals(serviceInstanceId)).findAny().orElseThrow(()-> new RuntimeException("Service Instance not found"));
 
-        return getScheduleAvailable(queryDate, serviceById, List.of(findServiceInstanceOrError));
+        return getScheduleAvailable(queryDate, serviceById, List.of(findServiceInstanceOrError), tenant);
         
     }
 
     public Tuple[] getScheduleAvailable(LocalDate queryDate,Service serviceById,List<ServiceInstance> serviceInstances) {
+        return getScheduleAvailable(queryDate, serviceById, serviceInstances, null);
+    }
+
+    private Tuple[] getScheduleAvailable(
+            LocalDate queryDate, Service serviceById, List<ServiceInstance> serviceInstances, String tenant) {
 
         List<ServiceAvailabilityRule> availabilityRules =
                 availabilityRuleManager.findApplicableRules(serviceById.serviceId(), queryDate);
@@ -107,7 +128,7 @@ public class ScheduleManager {
         for (ServiceInstance si : serviceInstances) {
 
             getAvailableHoursService(si,
-                    tupleFromService, queryDate);
+                    tupleFromService, queryDate, tenant);
         }
 
         tupleFromService.replaceAll((time, tuple) -> availabilityRules.stream()
@@ -139,9 +160,12 @@ public class ScheduleManager {
     }
 
     private void getAvailableHoursService(ServiceInstance si, 
-        Map<Integer, Tuple> tuple, LocalDate queryDate) {
+        Map<Integer, Tuple> tuple, LocalDate queryDate, String tenant) {
         // TODO Auto-generated method stub
-        int[] selectedHours = appointmentRepository.getAppointment(queryDate, Optional.ofNullable(si.serviceInstanceId()));
+        int[] selectedHours = tenant == null
+                ? appointmentRepository.getAppointment(queryDate, Optional.ofNullable(si.serviceInstanceId()))
+                : appointmentRepository.getAppointment(
+                        queryDate, Optional.ofNullable(si.serviceInstanceId()), tenant);
 
         for (int i = 0; i < selectedHours.length; i++) {
 
@@ -160,14 +184,22 @@ public class ScheduleManager {
     }
 
     public List<ScheduleResponse> getScheduleResponse(LocalDate queryDate, Long serviceId) {
+        return getScheduleResponse(queryDate, serviceId, null);
+    }
+
+    public List<ScheduleResponse> getScheduleResponse(LocalDate queryDate, Long serviceId, String tenant) {
         
-        Service serviceById = serviceBeanImplementation.getService(serviceId);
-        List<ServiceInstance> serviceInstances = serviceBeanImplementation.getInstanceService(serviceId);
+        Service serviceById = tenant == null
+                ? serviceBeanImplementation.getService(serviceId)
+                : serviceBeanImplementation.getService(tenant, serviceId);
+        List<ServiceInstance> serviceInstances = tenant == null
+                ? serviceBeanImplementation.getInstanceService(serviceId)
+                : serviceBeanImplementation.getInstanceService(tenant, serviceId);
 
         List<ScheduleResponse> scheduleResponses = new ArrayList<>();
 
         for (ServiceInstance si : serviceInstances) {
-            Tuple[] scheduleAvailable = getScheduleAvailable(queryDate,serviceById,List.of(si));
+            Tuple[] scheduleAvailable = getScheduleAvailable(queryDate, serviceById, List.of(si), tenant);
             ScheduleResponse scheduleResponse = new ScheduleResponse(
                 si.serviceInstanceId(),
                 si.employeeName(),

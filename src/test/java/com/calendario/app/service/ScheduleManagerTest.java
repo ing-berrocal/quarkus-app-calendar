@@ -119,4 +119,22 @@ class ScheduleManagerTest {
             assertEquals(0, slot.count());
         }
     }
+
+    @Test
+    void getScheduleAvailable_scopesServiceInstancesAndAppointmentsToTenant() {
+        LocalDate date = LocalDate.of(2025, 10, 20);
+        Service service = new Service(3L, "Test", "Test service", 30, 1);
+        ServiceInstance instance = new ServiceInstance(8L, "Employee", ServiceInstanceState.ACTIVE);
+        Mockito.when(serviceBeanImplementation.getService("tenant-a", 3L)).thenReturn(service);
+        Mockito.when(serviceBeanImplementation.getInstanceService("tenant-a", 3L)).thenReturn(List.of(instance));
+        Mockito.when(appointmentRepository.getAppointment(eq(date), any(), eq("tenant-a")))
+                .thenReturn(new int[0]);
+        Mockito.when(availabilityRuleManager.findApplicableRules(3L, date)).thenReturn(List.of());
+
+        scheduleManager.getScheduleAvailable(date, 3L, "tenant-a");
+
+        Mockito.verify(serviceBeanImplementation).getService("tenant-a", 3L);
+        Mockito.verify(serviceBeanImplementation).getInstanceService("tenant-a", 3L);
+        Mockito.verify(appointmentRepository).getAppointment(eq(date), any(), eq("tenant-a"));
+    }
 }

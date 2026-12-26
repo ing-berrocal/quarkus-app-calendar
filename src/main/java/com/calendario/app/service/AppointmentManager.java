@@ -62,7 +62,7 @@ public class AppointmentManager {
 
         appointment = validateAndComplete(appointment);
         if(Objects.nonNull(appointment.customerId())){
-            Customer customer = validateCustomer(appointment.customerId());
+            Customer customer = validateCustomer(appointment.customerId(), appointment.tenant());
             
             if (appointment.serviceId() != null) {
                 boolean hasActiveAppointment = appointment.tenant() == null
@@ -72,11 +72,6 @@ public class AppointmentManager {
                                 appointment.customerId(), appointment.serviceId(), appointment.tenant());
                 if (hasActiveAppointment) {
                     throw new AppointmentException("Customer already has an active appointment for this service");
-                }
-            }
-            if (appointment.tenant() != null) {
-                if (!appointment.tenant().equals(customer.getTenant())) {
-                    throw new AppointmentException("Customer doesn't belong to the appointment tenant");
                 }
             }
         }
@@ -124,10 +119,16 @@ public class AppointmentManager {
             throw new AppointmentException("Appointment end time must be after start time");
         }
         Service service = appointment.serviceId() == null ? null
-                : serviceRepository.getServiceById(appointment.serviceId())
+                : (appointment.tenant() == null
+                        ? serviceRepository.getServiceById(appointment.serviceId())
+                        : serviceRepository.getServiceById(appointment.tenant(), appointment.serviceId()))
                         .orElseThrow(() -> new AppointmentException("Service doesn't exist"));
-        if (appointment.employeeId() != null
-                && employeeRepository.findByIdOptional(appointment.employeeId()).isEmpty()) {
+        boolean employeeExists = appointment.employeeId() == null
+                || (appointment.tenant() == null
+                        ? employeeRepository.findByIdOptional(appointment.employeeId()).isPresent()
+                        : employeeRepository.count("id = ?1 and tenant = ?2",
+                                appointment.employeeId(), appointment.tenant()) > 0);
+        if (!employeeExists) {
             throw new AppointmentException("Employee doesn't exist");
         }
         LocalTime endTime = appointment.endTime();
@@ -151,16 +152,25 @@ public class AppointmentManager {
                         appointment.serviceId(), appointment.employeeId())
                 : appointmentRepository.isAvailable(appointment.id(), appointment.date(), appointment.startTime(),
                         appointment.serviceId(), appointment.employeeId(), appointment.tenant());
-        if (!available
-                || !availabilityRuleManager.isAvailable(appointment.serviceId(), appointment.date(),
-                        appointment.startTime(), appointment.endTime())) {
+        boolean allowedByRules = appointment.tenant() == null || appointment.serviceId() == null
+                ? availabilityRuleManager.isAvailable(appointment.serviceId(), appointment.date(),
+                        appointment.startTime(), appointment.endTime())
+                : availabilityRuleManager.isAvailable(appointment.tenant(), appointment.serviceId(),
+                        appointment.date(), appointment.startTime(), appointment.endTime());
+        if (!available || !allowedByRules) {
             throw new AppointmentException("Appointment is not available");
         }
     }
 
-    private Customer validateCustomer(Long customerId) {
-        return customerRepositoryImpl.findById(customerId)
-        .orElseThrow(() -> new AppointmentException("Customer doesn't exist"));
+    private Customer validateCustomer(Long customerId, String tenant) {
+        Customer customer = (tenant == null
+                ? customerRepositoryImpl.findById(customerId)
+                : customerRepositoryImpl.findById(customerId, tenant))
+                .orElseThrow(() -> new AppointmentException("Customer doesn't exist"));
+        if (tenant != null && !tenant.equals(customer.getTenant())) {
+            throw new AppointmentException("Customer doesn't belong to the appointment tenant");
+        }
+        return customer;
     }
 
     private void validateAppointmentDate(LocalDate date) {

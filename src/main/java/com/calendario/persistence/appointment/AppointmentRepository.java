@@ -97,7 +97,7 @@ public class AppointmentRepository {
     @Transactional
     public Appointment editAppointment(Appointment appointment) {
         AppointmentEntity byId = appointmentRepository.findById(appointment.id());
-        if (byId == null || (appointment.tenant() != null && byId.getTenant() != null
+        if (byId == null || (appointment.tenant() != null
                 && !appointment.tenant().equals(byId.getTenant()))) {
             throw new AppointmentException("Appointment doesn't exist");
         }
@@ -177,6 +177,10 @@ public class AppointmentRepository {
     }
 
     public int[] getAppointment(LocalDate queryDate, Optional<Long> serviceInstanceId){
+        return getAppointment(queryDate, serviceInstanceId, null);
+    }
+
+    public int[] getAppointment(LocalDate queryDate, Optional<Long> serviceInstanceId, String tenant) {
         if (serviceInstanceId.isEmpty()) {
             return new int[0];
         }
@@ -193,6 +197,10 @@ public class AppointmentRepository {
                 .and("serviceId", entity.getService().getId()).and("statuses", ACTIVE_STATUSES);
         if (employeeId != null) {
             parameters.and("employeeId", employeeId);
+        }
+        if (tenant != null) {
+            query += " AND tenant = :tenant";
+            parameters.and("tenant", tenant);
         }
         return appointmentRepository.list(query, parameters)
                 .stream().map(AppointmentEntity::getAppointmentTime)

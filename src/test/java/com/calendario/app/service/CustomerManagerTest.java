@@ -57,4 +57,15 @@ class CustomerManagerTest {
         verify(customerRepository).updateSave(org.mockito.ArgumentMatchers.argThat(
                 savedCustomer -> "original@example.com".equals(savedCustomer.getEmail())));
     }
+
+    @Test
+    void updateTercero_rejectsCustomerFromAnotherTenant() {
+        Customer updates = new Customer();
+        updates.setTenant("tenant-b");
+
+        assertThrows(AppointmentException.class, () -> customerManager.updateTercero(7L, updates));
+
+        verify(customerRepository).findById(7L, "tenant-b");
+        verify(customerRepository, never()).updateSave(updates);
+    }
 }

@@ -77,13 +77,19 @@ public class CustomerManager {
     @Transactional
     public void updateTercero(Long id, Customer tercero) {
 
-        Optional<Customer> existingTerceroOpt = customerRepository.findById(id);
+        Optional<Customer> existingTerceroOpt = tercero.getTenant() == null
+                ? customerRepository.findById(id)
+                : customerRepository.findById(id, tercero.getTenant());
         
         if (existingTerceroOpt.isEmpty()) {
             throw new AppointmentException("Tercero not found");
         }
 
         Customer existingTercero = existingTerceroOpt.get();
+
+        if (tercero.getTenant() != null && !tercero.getTenant().equals(existingTercero.getTenant())) {
+            throw new AppointmentException("Customer doesn't belong to tenant");
+        }
 
         if (!existingTercero.getDocumentNumber().equals(tercero.getDocumentNumber()) && customerRepository.findByDocumentNumber(tercero.getDocumentNumber()).isPresent()) {
             throw new AppointmentException("Document Number already exists");
