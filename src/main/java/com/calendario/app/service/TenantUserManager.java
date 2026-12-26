@@ -29,6 +29,10 @@ public class TenantUserManager {
         return repository.findByTenant(tenant);
     }
 
+    public List<TenantUser> findByUserId(String userId) {
+        return repository.findByUserId(userId);
+    }
+
     public Optional<TenantUser> findById(String tenant, String userId) {
         return repository.findById(tenant, userId);
     }

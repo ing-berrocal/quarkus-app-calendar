@@ -6,10 +6,13 @@ import com.calendario.app.model.TenantUser;
 import com.calendario.app.model.request.TenantUserRequest;
 import com.calendario.app.service.TenantUserManager;
 
+import io.smallrye.jwt.auth.principal.JWTParser;
+import io.smallrye.jwt.auth.principal.ParseException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -19,9 +22,11 @@ import jakarta.ws.rs.core.Response;
 @Path("/tenant-users")
 public class TenantUserAPI {
     private final TenantUserManager manager;
+    private final JWTParser jwtParser;
 
-    public TenantUserAPI(TenantUserManager manager) {
+    public TenantUserAPI(TenantUserManager manager, JWTParser jwtParser) {
         this.manager = manager;
+        this.jwtParser = jwtParser;
     }
 
     @GET
@@ -33,6 +38,24 @@ public class TenantUserAPI {
     @Path("/{tenant}")
     public List<TenantUser> listByTenant(@PathParam("tenant") String tenant) {
         return manager.findByTenant(tenant);
+    }
+
+    @GET
+    @Path("/users/me/tenants")
+    public Response listForCurrentUser(@HeaderParam("Authorization") String authorization) {
+        if (authorization == null || !authorization.regionMatches(true, 0, "Bearer ", 0, 7)
+                || authorization.substring(7).isBlank()) {
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
+        try {
+            String userId = jwtParser.parse(authorization.substring(7).trim()).getSubject();
+            if (userId == null || userId.isBlank()) {
+                return Response.status(Response.Status.UNAUTHORIZED).build();
+            }
+            return Response.ok(manager.findByUserId(userId)).build();
+        } catch (ParseException e) {
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
     }
 
     @GET

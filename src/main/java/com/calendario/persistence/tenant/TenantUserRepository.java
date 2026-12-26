@@ -24,6 +24,10 @@ public class TenantUserRepository {
         return entities.list("tenant", tenant).stream().map(this::toModel).toList();
     }
 
+    public List<TenantUser> findByUserId(String userId) {
+        return entities.list("userId", userId).stream().map(this::toModel).toList();
+    }
+
     public Optional<TenantUser> findById(String tenant, String userId) {
         return entities.findByIdOptional(new TenantUserId(tenant, userId)).map(this::toModel);
     }
