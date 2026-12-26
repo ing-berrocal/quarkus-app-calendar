@@ -31,8 +31,17 @@ public class ServiceBeanImplementation {
         return serviceRepository.getServiceById(serviceId).orElseThrow(() -> new RuntimeException("Service not found"));
     }
 
+    public Service getService(String tenant, Long serviceId) {
+        return serviceRepository.getServiceById(tenant, serviceId)
+                .orElseThrow(() -> new RuntimeException("Service not found"));
+    }
+
     public List<ServiceInstance> getInstanceService(Long serviceId) {
         return serviceRepository.getServicesInstanceByServiceId(serviceId);
+    }
+
+    public List<ServiceInstance> getInstanceService(String tenant, Long serviceId) {
+        return serviceRepository.getServicesInstanceByServiceId(tenant, serviceId);
     }
 
     public Service addItem(Service service) {

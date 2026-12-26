@@ -105,6 +105,16 @@ public class ServiceAvailabilityRuleManager {
                 .noneMatch(rule -> rule.blocks(date, startTime, endTime));
     }
 
+    public boolean isAvailable(
+            String tenant,
+            Long serviceId,
+            LocalDate date,
+            LocalTime startTime,
+            LocalTime endTime) {
+        requireTenantService(tenant, serviceId);
+        return isAvailable(serviceId, date, startTime, endTime);
+    }
+
     public boolean isAvailableForServiceInstance(
             LocalDate date,
             LocalTime startTime,
