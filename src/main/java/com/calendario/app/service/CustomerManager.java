@@ -30,16 +30,32 @@ public class CustomerManager {
         return customerRepository.findAll();
     }
 
+    public List<Customer> getCustomers(String tenant) {
+        return customerRepository.findAll(tenant);
+    }
+
     public Optional<Customer> getCustomerByDocumentNumber(String documentNumber) {
         return customerRepository.findByDocumentNumber(documentNumber);
+    }
+
+    public Optional<Customer> getCustomerByDocumentNumber(String documentNumber, String tenant) {
+        return customerRepository.findByDocumentNumber(documentNumber, tenant);
     }
 
     public List<Customer> searchCustomer(String text) {
         return customerRepository.findByText(text);
     }
 
+    public List<Customer> searchCustomer(String text, String tenant) {
+        return customerRepository.findByText(text, tenant);
+    }
+
     public Optional<Customer> getCustomerById(Long id) {
         return customerRepository.findById(id);
+    }
+
+    public Optional<Customer> getCustomerById(Long id, String tenant) {
+        return customerRepository.findById(id, tenant);
     }
 
     @Transactional
@@ -75,6 +91,9 @@ public class CustomerManager {
         
         tercero.setId(id);
         tercero.setEmail(existingTercero.getEmail());
+        if (tercero.getTenant() == null) {
+            tercero.setTenant(existingTercero.getTenant());
+        }
         //existingTercero.setFullname(tercero.getFullname());
         //existingTercero.setNames(tercero.getNames());
         //existingTercero.setDocumentNumber(tercero.getDocumentNumber());

@@ -44,22 +44,40 @@ public class AppointmentManager {
 
         return appointmentRepository.getAppointmentList(queryDate, serviceId);
     }
+
+    public List<AppointmentView> getAppointment(LocalDate queryDate, Optional<Long> serviceId, String tenant) {
+        return appointmentRepository.getAppointmentList(queryDate, serviceId, tenant);
+    }
     
     public List<AppointmentView> getRangeAppointment(LocalDate initDate, LocalDate endDate) {
         
         return appointmentRepository.getAppointmentList(initDate, endDate);
     }
 
+    public List<AppointmentView> getRangeAppointment(LocalDate initDate, LocalDate endDate, String tenant) {
+        return appointmentRepository.getAppointmentList(initDate, endDate, tenant);
+    }
+
     public Appointment createAppointment(Appointment appointment) {
 
         appointment = validateAndComplete(appointment);
         if(Objects.nonNull(appointment.customerId())){
-            validateCustomer(appointment.customerId());
+            Customer customer = validateCustomer(appointment.customerId());
             
-            if (appointment.serviceId() != null
-                    && appointmentRepository.hasActiveAppointmentForService(
-                            appointment.customerId(), appointment.serviceId())) {
-                throw new AppointmentException("Customer already has an active appointment for this service");
+            if (appointment.serviceId() != null) {
+                boolean hasActiveAppointment = appointment.tenant() == null
+                        ? appointmentRepository.hasActiveAppointmentForService(
+                                appointment.customerId(), appointment.serviceId())
+                        : appointmentRepository.hasActiveAppointmentForService(
+                                appointment.customerId(), appointment.serviceId(), appointment.tenant());
+                if (hasActiveAppointment) {
+                    throw new AppointmentException("Customer already has an active appointment for this service");
+                }
+            }
+            if (appointment.tenant() != null) {
+                if (!appointment.tenant().equals(customer.getTenant())) {
+                    throw new AppointmentException("Customer doesn't belong to the appointment tenant");
+                }
             }
         }
 
@@ -92,7 +110,9 @@ public class AppointmentManager {
             throw new AppointmentException("Appointment status note is required");
         }
 
-        return appointmentRepository.editStatus(appointment.id(), newStatus, note.trim());
+        return appointment.tenant() == null
+                ? appointmentRepository.editStatus(appointment.id(), newStatus, note.trim())
+                : appointmentRepository.editStatus(appointment.id(), newStatus, note.trim(), appointment.tenant());
     }
 
     private Appointment validateAndComplete(Appointment appointment) {
@@ -121,12 +141,17 @@ public class AppointmentManager {
             throw new AppointmentException("Appointment end time must be after start time");
         }
         return new Appointment(appointment.id(), appointment.date(), appointment.startTime(), endTime,
-                appointment.serviceId(), appointment.employeeId(), appointment.customerId());
+                appointment.serviceId(), appointment.employeeId(), appointment.customerId(),
+                appointment.tenant(), null);
     }
 
     private void validateAvailability(Appointment appointment) {
-        if (!appointmentRepository.isAvailable(appointment.id(), appointment.date(), appointment.startTime(),
-                    appointment.serviceId(), appointment.employeeId())
+        boolean available = appointment.tenant() == null
+                ? appointmentRepository.isAvailable(appointment.id(), appointment.date(), appointment.startTime(),
+                        appointment.serviceId(), appointment.employeeId())
+                : appointmentRepository.isAvailable(appointment.id(), appointment.date(), appointment.startTime(),
+                        appointment.serviceId(), appointment.employeeId(), appointment.tenant());
+        if (!available
                 || !availabilityRuleManager.isAvailable(appointment.serviceId(), appointment.date(),
                         appointment.startTime(), appointment.endTime())) {
             throw new AppointmentException("Appointment is not available");
@@ -134,7 +159,6 @@ public class AppointmentManager {
     }
 
     private Customer validateCustomer(Long customerId) {
-        // TODO Auto-generated method stub
         return customerRepositoryImpl.findById(customerId)
         .orElseThrow(() -> new AppointmentException("Customer doesn't exist"));
     }

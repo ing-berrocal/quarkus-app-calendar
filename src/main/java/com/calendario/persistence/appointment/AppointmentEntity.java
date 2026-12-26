@@ -55,6 +55,9 @@ public class AppointmentEntity {
     @Column(name = "status", nullable = false, length = 10)
     private String status;
 
+    @Column(name = "tenant", length = 10)
+    private String tenant;
+
     // Default constructor
     public AppointmentEntity() {}
 
@@ -153,5 +156,13 @@ public class AppointmentEntity {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
     }
 }

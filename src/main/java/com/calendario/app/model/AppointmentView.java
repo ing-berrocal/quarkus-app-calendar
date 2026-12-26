@@ -17,9 +17,17 @@ public record AppointmentView(
                 String telephoneNumber,
                 String serviceName,
                 boolean confirmed,
-                AppointmentStatus status) {
+                AppointmentStatus status,
+                String tenant) {
 
-                            static DateTimeFormatter formatter12Hour = DateTimeFormatter.ofPattern("hh:mm a");
+        public AppointmentView(Long id, LocalDate date, LocalTime appointmentTime, LocalTime appointmentTimeEnd,
+                Long serviceId, Long employeeId, Long customerId, String fullName, String email,
+                String telephoneNumber, String serviceName, boolean confirmed, AppointmentStatus status) {
+                this(id, date, appointmentTime, appointmentTimeEnd, serviceId, employeeId, customerId,
+                        fullName, email, telephoneNumber, serviceName, confirmed, status, null);
+        }
+
+        static DateTimeFormatter formatter12Hour = DateTimeFormatter.ofPattern("hh:mm a");
 
         public Integer getTime() {
                 return appointmentTime.toSecondOfDay() / 60;

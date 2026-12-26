@@ -19,6 +19,7 @@ public class Customer {
     private String address;
     private String email;
     private Boolean state;
+    private String tenant;
 
     public Long getId() {
         return id;
@@ -84,5 +85,11 @@ public class Customer {
         this.state = state;
     }
 
-    
+    public String getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
+    }
 }

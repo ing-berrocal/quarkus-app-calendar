@@ -53,7 +53,7 @@ class AppointmentRepositoryTest {
     @Test
     void createsAppointmentWithCreatedStatus() throws Exception {
         Appointment input = new Appointment(null, LocalDate.of(2026, 12, 21),
-                LocalTime.of(10, 0), LocalTime.of(10, 30), 1L, 3L, 2L);
+                LocalTime.of(10, 0), LocalTime.of(10, 30), 1L, 3L, 2L, "tenant-a", null);
 
         Appointment result = repository.addAppointment(input);
 
@@ -62,8 +62,23 @@ class AppointmentRepositoryTest {
         assertEquals("CREATED", saved.getValue().getStatus());
         assertEquals(1L, saved.getValue().getServiceId());
         assertEquals(3L, saved.getValue().getEmployeeId());
+        assertEquals("tenant-a", saved.getValue().getTenant());
+        assertEquals("tenant-a", result.tenant());
         assertEquals(AppointmentStatus.CREATED, result.status());
         assertEquals("Creada", new ObjectMapper().findAndRegisterModules().valueToTree(result).get("status").asText());
+    }
+
+    @Test
+    void dailyCalendarQueryIncludesTenant() {
+        LocalDate date = LocalDate.of(2026, 12, 21);
+        when(views.list(eq("#AppointmentView.byDateAndTenant"), any(Parameters.class)))
+                .thenReturn(List.of());
+
+        assertTrue(repository.getAppointmentList(date, Optional.empty(), "tenant-a").isEmpty());
+
+        ArgumentCaptor<Parameters> parameters = ArgumentCaptor.forClass(Parameters.class);
+        verify(views).list(eq("#AppointmentView.byDateAndTenant"), parameters.capture());
+        assertEquals("tenant-a", parameters.getValue().map().get("tenant"));
     }
 
     @Test

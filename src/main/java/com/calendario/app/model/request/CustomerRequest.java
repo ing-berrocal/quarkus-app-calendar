@@ -21,6 +21,8 @@ public class CustomerRequest {
     @Email
     @Size(max = 100)
     private String email;
+    @Size(max = 10)
+    private String tenant;
 
     public Long getId() {
         return id;
@@ -58,4 +60,12 @@ public class CustomerRequest {
     public void setEmail(String email) {
         this.email = email;
     }    
+
+    public String getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
+    }
 }
