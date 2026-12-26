@@ -52,7 +52,7 @@ public class TenantUserAPI {
             if (userId == null || userId.isBlank()) {
                 return Response.status(Response.Status.UNAUTHORIZED).build();
             }
-            return Response.ok(manager.findByUserId(userId)).build();
+            return Response.ok(manager.findCompaniesByUserId(userId)).build();
         } catch (ParseException e) {
             return Response.status(Response.Status.UNAUTHORIZED).build();
         }

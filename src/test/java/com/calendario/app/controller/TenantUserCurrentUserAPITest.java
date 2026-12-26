@@ -21,7 +21,7 @@ import java.util.Map;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.Test;
 
-import com.calendario.app.model.TenantUser;
+import com.calendario.app.model.CompanyTenant;
 import com.calendario.app.service.TenantUserManager;
 
 import io.quarkus.test.InjectMock;
@@ -53,22 +53,25 @@ class TenantUserCurrentUserAPITest {
     }
 
     @Test
-    void returnsOnlyMembershipsForVerifiedSubject() {
-        when(manager.findByUserId("auth0|123")).thenReturn(List.of(
-                new TenantUser("acme", "auth0|123", "user@example.com"),
-                new TenantUser("other", "auth0|123", "user@example.com")));
+    void returnsCompaniesForVerifiedSubject() {
+        when(manager.findCompaniesByUserId("auth0|123")).thenReturn(List.of(
+                new CompanyTenant("acme", "Acme Ltd"),
+                new CompanyTenant("other", "Other Ltd")));
         String token = Jwt.issuer(ISSUER).audience(AUDIENCE).subject("auth0|123").sign(privateKey());
 
         given().auth().oauth2(token).when().get(PATH).then()
                 .statusCode(200).body("$", hasSize(2))
                 .body("[0].tenant", equalTo("acme"))
-                .body("[1].tenant", equalTo("other"));
-        verify(manager).findByUserId("auth0|123");
+                .body("[0].razonSocial", equalTo("Acme Ltd"))
+                .body("[0].size()", equalTo(2))
+                .body("[1].tenant", equalTo("other"))
+                .body("[1].razonSocial", equalTo("Other Ltd"));
+        verify(manager).findCompaniesByUserId("auth0|123");
     }
 
     @Test
     void returnsEmptyListWhenUserHasNoMemberships() {
-        when(manager.findByUserId("unknown")).thenReturn(List.of());
+        when(manager.findCompaniesByUserId("unknown")).thenReturn(List.of());
         String token = Jwt.issuer(ISSUER).audience(AUDIENCE).subject("unknown").sign(privateKey());
 
         given().auth().oauth2(token).when().get(PATH).then().statusCode(200).body("$", hasSize(0));

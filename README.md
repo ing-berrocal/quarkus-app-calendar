@@ -17,8 +17,10 @@ manage tenant-user memberships.
 
 `GET /api/tenant-users` lists tenant memberships, and
 `GET /api/tenant-users/{tenant}` lists memberships for one tenant.
-`GET /api/tenant-users/users/me/tenants` lists memberships for the user identified
-by the `sub` claim of a verified Bearer JWT. Invalid, missing, or subjectless
+`GET /api/tenant-users/users/me/tenants` lists the companies for the user identified
+by the `sub` claim of a verified Bearer JWT. Each result contains `tenant` and
+`razonSocial`. It uses the `public.company_tenant` view defined in `infra/init.sql`;
+create that view in existing databases before deploying this change. Invalid, missing, or subjectless
 tokens return HTTP 401. Configure `mp.jwt.verify.issuer`,
 `mp.jwt.verify.audiences`, and `mp.jwt.verify.publickey.location` for token verification.
 `GET /api/tenant-users/{tenant}/{userId}` retrieves a membership.
