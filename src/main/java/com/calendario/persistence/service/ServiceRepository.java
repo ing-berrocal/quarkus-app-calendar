@@ -16,6 +16,8 @@ import com.calendario.app.model.Service;
 import com.calendario.app.model.ServiceInstanceState;
 import com.calendario.domain.model.ServiceInstance;
 import com.calendario.persistence.employee.EmployeeRepository;
+import com.calendario.persistence.empresa.EmpresaRepository;
+import jakarta.ws.rs.NotFoundException;
 
 
 @ApplicationScoped
@@ -30,9 +32,92 @@ public class ServiceRepository  {
     @Inject
     private EmployeeRepository employeeRepository;
 
+    @Inject
+    private EmpresaRepository empresaRepository;
+
     public Optional<Service> getServiceById(Long id){
         return serviceRepository.findByIdOptional(id)
                 .map(this::toModel);                
+    }
+
+    public Optional<Service> getServiceById(String tenant, Long id) {
+        return findService(tenant, id).map(this::toModel);
+    }
+
+    private Optional<ServiceEntity> findService(String tenant, Long id) {
+        return serviceRepository.find("id = ?1 and tenant = ?2", id, tenant).firstResultOptional();
+    }
+
+    private Optional<ServiceInstanceEntity> findInstance(String tenant, Long id) {
+        return serviceInstanceRepository.find("id = ?1 and service.tenant = ?2", id, tenant)
+                .firstResultOptional();
+    }
+
+    public List<Service> getServices(String tenant) {
+        return serviceRepository.list("tenant", tenant).stream().map(this::toModel).toList();
+    }
+
+    public List<ServiceInstance> getServicesInstanceByServiceId(String tenant, Long id) {
+        if (findService(tenant, id).isEmpty()) {
+            throw new NotFoundException("Service not found");
+        }
+        return getServicesInstanceByServiceId(id);
+    }
+
+    @Transactional
+    public Service createService(String tenant, Service service) {
+        if (!empresaRepository.tenantExists(tenant)) {
+            throw new NotFoundException("Tenant not found");
+        }
+        return createServiceWithTenant(tenant, service);
+    }
+
+    @Transactional
+    public Service editServiceDescription(String tenant, Service service) {
+        ServiceEntity entity = findService(tenant, service.serviceId())
+                .orElseThrow(() -> new NotFoundException("Service not found"));
+        entity.setDescription(service.description());
+        entity.setTitle(service.title());
+        if (service.code() != null) {
+            entity.setCode(service.code());
+        }
+        serviceRepository.persistAndFlush(entity);
+        return toModel(entity);
+    }
+
+    @Transactional
+    public Service changeState(String tenant, Long id, boolean state) {
+        ServiceEntity entity = findService(tenant, id)
+                .orElseThrow(() -> new NotFoundException("Service not found"));
+        entity.setState(state);
+        return toModel(entity);
+    }
+
+    @Transactional
+    public Optional<ServiceInstance> createServiceInstance(
+            String tenant, Long serviceId, Long employeeId, ServiceInstanceState state) {
+        if (findService(tenant, serviceId).isEmpty() || !employeeBelongsToTenant(tenant, employeeId)) {
+            return Optional.empty();
+        }
+        return createServiceInstance(serviceId, employeeId, state);
+    }
+
+    @Transactional
+    public Optional<ServiceInstance> editServiceInstance(
+            String tenant, Long id, Long employeeId, ServiceInstanceState state) {
+        if (findInstance(tenant, id).isEmpty() || !employeeBelongsToTenant(tenant, employeeId)) {
+            return Optional.empty();
+        }
+        return editServiceInstance(id, employeeId, state);
+    }
+
+    @Transactional
+    public boolean deleteServiceInstance(String tenant, Long id) {
+        return findInstance(tenant, id).isPresent() && deleteServiceInstance(id);
+    }
+
+    private boolean employeeBelongsToTenant(String tenant, Long employeeId) {
+        return employeeId != null && employeeRepository.count("id = ?1 and tenant = ?2", employeeId, tenant) > 0;
     }
     
     public List<ServiceInstance> getServicesInstanceByServiceId(Long id){
@@ -153,8 +238,12 @@ public class ServiceRepository  {
     
     @Transactional 
     public Service createService(Service serviceModel) {
-        
+        return createServiceWithTenant(null, serviceModel);
+    }
+
+    private Service createServiceWithTenant(String tenant, Service serviceModel) {
         ServiceEntity serviceEntity = new ServiceEntity();
+        serviceEntity.setTenant(tenant);
         serviceEntity.setCode(serviceModel.code());
         serviceEntity.setTitle(serviceModel.title());
         serviceEntity.setDescription(serviceModel.description());

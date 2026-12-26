@@ -97,12 +97,29 @@ PostgreSQL database: set `APPOINTMENT_STATISTICS_DB_URL` to its JDBC URL and use
 the test-only username and password `statistics_test`. **The test drops and
 recreates the schema**; never point it at a database containing useful data.
 
-## Service availability rules
+## Tenant-scoped employees
+
+Employee endpoints use `/api/employee/{tenantId}`: `GET` lists employees,
+`POST` creates an employee, and `PUT /{id}` updates an employee's name. Creation
+requires an existing tenant, and updates to employees belonging to another
+tenant return 404. Employees with a null tenant must be assigned to a tenant
+before they can be managed through these endpoints. The tenant path filters
+data but does not authorize the caller.
+
+## Tenant-scoped services
+
+Service endpoints use `/api/service/{tenantId}`. The tenant must exist
+when creating a service; reads and changes are restricted to services belonging
+to that tenant. Service instances can only be assigned to employees belonging
+to the same tenant. Existing services or employees with a null tenant must be
+assigned to a tenant before they can be managed through these endpoints.
+The tenant path is a data filter, not authorization: callers must separately be
+authorized to access the selected tenant.
 
 ## Service instance state
 
 Service instances use `ACTIVE`, `INACTIVE`, or `ALLOW` as their state. The
-`PUT /api/service/instance/{id}` request accepts these enum names case-insensitively:
+`PUT /api/service/{tenantId}/instance/{id}` request accepts these enum names case-insensitively:
 
 ```json
 {
@@ -113,8 +130,8 @@ Service instances use `ACTIVE`, `INACTIVE`, or `ALLOW` as their state. The
 
 Create and delete instances with:
 
-- `POST /api/service/instance` with `serviceId`, `employeeId`, and `state` in the JSON body
-- `DELETE /api/service/instance/{id}`
+- `POST /api/service/{tenantId}/instance` with `serviceId`, `employeeId`, and `state` in the JSON body
+- `DELETE /api/service/{tenantId}/instance/{id}`
 
 The request body also accepts `"serviceId"` for the query/body form.
 
@@ -130,7 +147,7 @@ alter table public.service_instance add constraint CK_SERVICE_INSTANCE_STATE
     check (state in ('ACTIVE', 'INACTIVE', 'ALLOW'));
 ```
 
-Availability rules are managed at `/service/{serviceId}/availability-rules`:
+Availability rules are managed at `/api/service/{tenantId}/{serviceId}/availability-rules`:
 `GET` lists rules, `POST` creates one, `PUT /{ruleId}` replaces one, and
 `DELETE /{ruleId}` removes one. A rule applies to one date or repeats weekly.
 For example, block a one-off time range with:

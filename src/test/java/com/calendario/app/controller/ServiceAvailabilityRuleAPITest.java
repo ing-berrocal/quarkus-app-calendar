@@ -31,7 +31,7 @@ class ServiceAvailabilityRuleAPITest {
 
     @Test
     void getRules_returnsRulesForService() {
-        Mockito.when(ruleManager.findByServiceId(4L)).thenReturn(List.of(
+        Mockito.when(ruleManager.findByServiceId("acme", 4L)).thenReturn(List.of(
                 new ServiceAvailabilityRule(
                         7L,
                         4L,
@@ -42,7 +42,7 @@ class ServiceAvailabilityRuleAPITest {
                         LocalTime.of(14, 0))));
 
         given().basePath("/api")
-                .when().get("/service/4/availability-rules")
+                .when().get("/service/acme/4/availability-rules")
                 .then()
                 .statusCode(200)
                 .body("$", hasSize(1))
@@ -61,17 +61,17 @@ class ServiceAvailabilityRuleAPITest {
                           "startTime": "13:00"
                         }
                         """)
-                .when().post("/service/4/availability-rules")
+                .when().post("/service/acme/4/availability-rules")
                 .then()
                 .statusCode(400);
 
         Mockito.verify(ruleManager, Mockito.never())
-                .create(eq(4L), any());
+                .create(eq("acme"), eq(4L), any());
     }
 
     @Test
     void createRule_returnsCreatedRule() {
-        Mockito.when(ruleManager.create(eq(4L), any()))
+        Mockito.when(ruleManager.create(eq("acme"), eq(4L), any()))
                 .thenReturn(new ServiceAvailabilityRule(
                         7L,
                         4L,
@@ -89,16 +89,18 @@ class ServiceAvailabilityRuleAPITest {
                           "date": "2026-12-25"
                         }
                         """)
-                .when().post("/service/4/availability-rules")
+                .when().post("/service/acme/4/availability-rules")
                 .then()
                 .statusCode(201)
+                .header("Location", org.hamcrest.Matchers.endsWith(
+                        "/api/service/acme/4/availability-rules/7"))
                 .body("id", equalTo(7))
                 .body("recurrenceType", equalTo("DATE"));
     }
 
     @Test
     void updateRule_returnsUpdatedRule() {
-        Mockito.when(ruleManager.update(eq(4L), eq(7L), any()))
+        Mockito.when(ruleManager.update(eq("acme"), eq(4L), eq(7L), any()))
                 .thenReturn(new ServiceAvailabilityRule(
                         7L,
                         4L,
@@ -118,7 +120,7 @@ class ServiceAvailabilityRuleAPITest {
                           "endTime": "10:00"
                         }
                         """)
-                .when().put("/service/4/availability-rules/7")
+                .when().put("/service/acme/4/availability-rules/7")
                 .then()
                 .statusCode(200)
                 .body("id", equalTo(7))
@@ -128,10 +130,10 @@ class ServiceAvailabilityRuleAPITest {
     @Test
     void deleteRule_returnsNotFoundForUnknownRule() {
         Mockito.doThrow(new NotFoundException())
-                .when(ruleManager).delete(4L, 99L);
+                .when(ruleManager).delete("acme", 4L, 99L);
 
         given().basePath("/api")
-                .when().delete("/service/4/availability-rules/99")
+                .when().delete("/service/acme/4/availability-rules/99")
                 .then()
                 .statusCode(404);
     }
@@ -238,7 +240,7 @@ class ServiceAvailabilityRuleAPITest {
 
     @Test
     void createServiceRule_returnsConflictWhenGlobalRuleApplies() {
-        Mockito.when(ruleManager.create(eq(4L), any()))
+        Mockito.when(ruleManager.create(eq("acme"), eq(4L), any()))
                 .thenThrow(new WebApplicationException(
                         "An availability rule already applies to this date or weekday",
                         Response.Status.CONFLICT));
@@ -251,7 +253,7 @@ class ServiceAvailabilityRuleAPITest {
                           "date": "2026-12-25"
                         }
                         """)
-                .when().post("/service/4/availability-rules")
+                .when().post("/service/acme/4/availability-rules")
                 .then()
                 .statusCode(409);
     }
