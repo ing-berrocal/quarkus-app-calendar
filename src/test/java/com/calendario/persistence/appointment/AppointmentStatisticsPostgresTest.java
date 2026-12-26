@@ -71,7 +71,6 @@ class AppointmentStatisticsPostgresTest {
 
     private void insert(LocalDate date, String status) {
         AppointmentEntity appointment = new AppointmentEntity();
-        appointment.setServiceInstance(1L);
         appointment.setAppointmentDate(date);
         appointment.setAppointmentTime(LocalTime.of(9, 0));
         appointment.setAppointmentTimeEnd(LocalTime.of(9, 30));

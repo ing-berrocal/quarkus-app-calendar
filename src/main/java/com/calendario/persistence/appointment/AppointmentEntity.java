@@ -28,9 +28,6 @@ public class AppointmentEntity {
     @Column(name = "service_id")
     private Long serviceId;
 
-    @Column(name = "service_instance_id")
-    private Long serviceInstanceId;
-
     @Column(name = "employee_id")
     private Long employeeId;
 
@@ -76,22 +73,6 @@ public class AppointmentEntity {
 
     public void setServiceId(Long serviceId) {
         this.serviceId = serviceId;
-    }
-
-    public Long getServiceInstance() {
-        return serviceInstanceId;
-    }
-
-    public Long getServiceInstanceId() {
-        return serviceInstanceId;
-    }
-
-    public void setServiceInstanceId(Long serviceInstanceId) {
-        this.serviceInstanceId = serviceInstanceId;
-    }
-
-    public void setServiceInstance(Long serviceInstanceId) {
-        this.serviceInstanceId = serviceInstanceId;
     }
 
     public Long getEmployeeId() {
