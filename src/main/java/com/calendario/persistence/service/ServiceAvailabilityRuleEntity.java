@@ -46,6 +46,9 @@ public class ServiceAvailabilityRuleEntity {
     @Column(name = "end_time")
     private LocalTime endTime;
 
+    @Column(name = "tenant", length = 10)
+    private String tenant;
+
     public Long getId() {
         return id;
     }
@@ -96,5 +99,13 @@ public class ServiceAvailabilityRuleEntity {
 
     public void setEndTime(LocalTime endTime) {
         this.endTime = endTime;
+    }
+
+    public String getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(String tenant) {
+        this.tenant = tenant;
     }
 }

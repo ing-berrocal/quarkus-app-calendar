@@ -45,6 +45,20 @@ class AppointmentStatisticsAPITest {
     }
 
     @Test
+    void monthlyStatisticsAreFilteredByTenantPath() {
+        LocalDate start = LocalDate.of(2026, 1, 1);
+        LocalDate end = LocalDate.of(2026, 1, 31);
+        when(repository.getMonthlyCounts(start, end, "tenant-a")).thenReturn(List.of(
+                new AppointmentMonthlyCount(2026, 1, "CONFIRMED", 2)));
+
+        given().queryParam("startDate", start.toString()).queryParam("endDate", end.toString())
+                .when().get("/api/statics/appoinment/tenant-a")
+                .then().statusCode(200)
+                .body("[0].confirmed", equalTo(2))
+                .body("[0].pending", equalTo(0));
+    }
+
+    @Test
     void rejectsInvalidFiltersWithBadRequest() {
         given().when().get("/api/statics/appoinment").then().statusCode(400);
         given().queryParam("month", 13).when().get("/api/statics/appoinment").then().statusCode(400);
@@ -90,6 +104,20 @@ class AppointmentStatisticsAPITest {
                 .body("[0].day", equalTo(1))
                 .body("[0].count", equalTo(0))
                 .body("[28].day", equalTo(29))
+                .body("[28].count", equalTo(2));
+    }
+
+    @Test
+    void dailyStatisticsAreFilteredByTenantPath() {
+        LocalDate start = LocalDate.of(2024, 2, 1);
+        LocalDate end = LocalDate.of(2024, 2, 29);
+        when(repository.getDailyCounts(start, end, "tenant-a"))
+                .thenReturn(List.of(new AppointmentDailyCount(end, 2)));
+
+        given().queryParam("month", 2).queryParam("year", 2024)
+                .when().get("/api/statics/appoinment/tenant-a/daily")
+                .then().statusCode(200)
+                .body("size()", equalTo(29))
                 .body("[28].count", equalTo(2));
     }
 

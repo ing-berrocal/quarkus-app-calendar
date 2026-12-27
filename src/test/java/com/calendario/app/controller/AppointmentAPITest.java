@@ -102,12 +102,35 @@ public class AppointmentAPITest {
     }
 
     @Test
+    public void tenantPathTakesPrecedenceWhenCreatingAppointment() {
+        when(appointmentManager.createAppointment(any(Appointment.class))).thenAnswer(i -> i.getArgument(0));
+        given().basePath("/api/appointment/tenant-a").contentType("application/json")
+                .body("{\"requestDate\":\"" + LocalDate.now().plusDays(1)
+                        + "\",\"requestTime\":\"10:00\",\"tenant\":\"tenant-b\"}")
+                .when().post("/add")
+                .then().statusCode(201).body("tenant", equalTo("tenant-a"));
+        org.mockito.Mockito.verify(appointmentManager).createAppointment(
+                org.mockito.ArgumentMatchers.argThat(a -> "tenant-a".equals(a.tenant())));
+    }
+
+    @Test
     public void getAppointmentsFiltersByTenant() {
         LocalDate date = LocalDate.now().plusDays(1);
         when(appointmentManager.getAppointment(date, java.util.Optional.empty(), "tenant-a")).thenReturn(List.of());
         given().basePath("/api/appointment")
                 .queryParam("queryDate", date.toString())
                 .queryParam("tenant", "tenant-a")
+                .when().get()
+                .then().statusCode(200);
+        org.mockito.Mockito.verify(appointmentManager).getAppointment(date, java.util.Optional.empty(), "tenant-a");
+    }
+
+    @Test
+    public void getAppointmentsAcceptsTenantInPath() {
+        LocalDate date = LocalDate.now().plusDays(1);
+        when(appointmentManager.getAppointment(date, java.util.Optional.empty(), "tenant-a")).thenReturn(List.of());
+        given().basePath("/api/appointment/tenant-a")
+                .queryParam("queryDate", date.toString())
                 .when().get()
                 .then().statusCode(200);
         org.mockito.Mockito.verify(appointmentManager).getAppointment(date, java.util.Optional.empty(), "tenant-a");

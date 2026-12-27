@@ -26,6 +26,11 @@ public class AppointmentStatisticsManager {
     AppointmentRepository appointmentRepository;
 
     public List<AppointmentStatistics> getStatistics(String month, String startDate, String endDate) {
+        return getStatistics(month, startDate, endDate, null);
+    }
+
+    public List<AppointmentStatistics> getStatistics(
+            String month, String startDate, String endDate, String tenant) {
         LocalDate start;
         LocalDate end;
         if (month != null && startDate == null && endDate == null) {
@@ -43,7 +48,10 @@ public class AppointmentStatisticsManager {
         }
 
         Map<YearMonth, long[]> totals = new HashMap<>();
-        for (AppointmentMonthlyCount row : appointmentRepository.getMonthlyCounts(start, end)) {
+        List<AppointmentMonthlyCount> monthlyCounts = tenant == null
+                ? appointmentRepository.getMonthlyCounts(start, end)
+                : appointmentRepository.getMonthlyCounts(start, end, tenant);
+        for (AppointmentMonthlyCount row : monthlyCounts) {
             YearMonth period = YearMonth.of(row.year(), row.month());
             long[] counts = totals.computeIfAbsent(period, ignored -> new long[2]);
             if (AppointmentStatus.CONFIRMED.name().equals(row.status())) {
@@ -64,6 +72,10 @@ public class AppointmentStatisticsManager {
     }
 
     public List<AppointmentDailyStatistics> getDailyStatistics(String month, String year) {
+        return getDailyStatistics(month, year, null);
+    }
+
+    public List<AppointmentDailyStatistics> getDailyStatistics(String month, String year, String tenant) {
         int monthNumber = parseMonth(month);
         int yearNumber = LocalDate.now().getYear();
         if (year != null) {
@@ -78,8 +90,11 @@ public class AppointmentStatisticsManager {
         }
         YearMonth selected = YearMonth.of(yearNumber, monthNumber);
         Map<Integer, Long> counts = new HashMap<>();
-        for (AppointmentDailyCount row : appointmentRepository.getDailyCounts(selected.atDay(1),
-                selected.atEndOfMonth())) {
+        List<AppointmentDailyCount> dailyCounts = tenant == null
+                ? appointmentRepository.getDailyCounts(selected.atDay(1), selected.atEndOfMonth())
+                : appointmentRepository.getDailyCounts(
+                        selected.atDay(1), selected.atEndOfMonth(), tenant);
+        for (AppointmentDailyCount row : dailyCounts) {
             counts.put(row.date().getDayOfMonth(), row.count());
         }
         List<AppointmentDailyStatistics> result = new ArrayList<>();

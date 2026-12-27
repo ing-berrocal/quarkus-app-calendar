@@ -94,6 +94,17 @@ class CustomerAPITest {
     }
 
     @Test
+    void getCustomersAcceptsTenantInPath() {
+        Mockito.when(customerManager.getCustomers("tenant-a")).thenReturn(List.of());
+
+        given().basePath("/api")
+                .when().get("/customer/tenant-a")
+                .then().statusCode(200).body("$", hasSize(0));
+
+        Mockito.verify(customerManager).getCustomers("tenant-a");
+    }
+
+    @Test
     void testGetCustomerByDocument_found() {
         
         // Arrange
@@ -178,6 +189,27 @@ class CustomerAPITest {
             .body("email", equalTo("carlos@example.com"))
             .body("tenant", equalTo("tenant-a"))
             .body("state", equalTo(true));
+    }
+
+    @Test
+    void addCustomerUsesTenantFromPathInsteadOfRequestBody() {
+        CustomerRequest request = new CustomerRequest();
+        request.setFullName("Test User");
+        request.setDocumentNumber("11223344");
+        request.setTelephone("555666777");
+        request.setAddress("Calle 123");
+        request.setEmail("test@example.com");
+        request.setTenant("tenant-b");
+
+        given().basePath("/api")
+                .contentType(ContentType.JSON)
+                .body(request)
+                .when().post("/customer/tenant-a")
+                .then().statusCode(201)
+                .body("tenant", equalTo("tenant-a"));
+
+        Mockito.verify(customerManager).addCustomer(
+                Mockito.argThat(customer -> "tenant-a".equals(customer.getTenant())));
     }
 
     @Test

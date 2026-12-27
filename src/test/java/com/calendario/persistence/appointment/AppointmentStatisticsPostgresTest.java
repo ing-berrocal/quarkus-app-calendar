@@ -69,7 +69,27 @@ class AppointmentStatisticsPostgresTest {
                 Set.copyOf(repository.getDailyCounts(LocalDate.of(2025, 12, 15), LocalDate.of(2026, 1, 1))));
     }
 
+    @Test
+    @TestTransaction
+    void tenantCountsExcludeAppointmentsFromOtherTenants() {
+        LocalDate date = LocalDate.of(2026, 3, 15);
+        insert(date, "CONFIRMED", "tenant-a");
+        insert(date, "CREATED", "tenant-a");
+        insert(date, "CONFIRMED", "tenant-b");
+        entities.flush();
+
+        assertEquals(Set.of(new AppointmentMonthlyCount(2026, 3, "CONFIRMED", 1),
+                new AppointmentMonthlyCount(2026, 3, "CREATED", 1)),
+                Set.copyOf(repository.getMonthlyCounts(date, date, "tenant-a")));
+        assertEquals(Set.of(new AppointmentDailyCount(date, 2)),
+                Set.copyOf(repository.getDailyCounts(date, date, "tenant-a")));
+    }
+
     private void insert(LocalDate date, String status) {
+        insert(date, status, null);
+    }
+
+    private void insert(LocalDate date, String status, String tenant) {
         AppointmentEntity appointment = new AppointmentEntity();
         appointment.setAppointmentDate(date);
         appointment.setAppointmentTime(LocalTime.of(9, 0));
@@ -77,6 +97,7 @@ class AppointmentStatisticsPostgresTest {
         appointment.setCreatedDate(LocalDateTime.of(2025, 1, 1, 0, 0));
         appointment.setUpdatedDate(LocalDateTime.of(2025, 1, 1, 0, 0));
         appointment.setStatus(status);
+        appointment.setTenant(tenant);
         entities.persist(appointment);
     }
 }

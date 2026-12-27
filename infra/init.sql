@@ -63,6 +63,7 @@ create table public.service(
 
 create table public.service_availability_rule(
     id serial not null,
+    tenant varchar(10),
     service_id int,
     recurrence_type varchar(10) not null,
     specific_date date,
@@ -72,6 +73,8 @@ create table public.service_availability_rule(
     CONSTRAINT PK_SERVICE_AVAILABILITY_RULE primary key(id),
     CONSTRAINT FK_SERVICE_AVAILABILITY_RULE_SERVICE
         FOREIGN KEY(service_id) REFERENCES public.service(id) ON DELETE CASCADE,
+    CONSTRAINT FK_SERVICE_AVAILABILITY_RULE_EMPRESA_TENANT
+        FOREIGN KEY(tenant) REFERENCES public.empresa(tenant),
     CONSTRAINT CK_SERVICE_AVAILABILITY_RULE_RECURRENCE CHECK (
         (recurrence_type = 'DATE' AND specific_date IS NOT NULL AND day_of_week IS NULL)
         OR (recurrence_type = 'WEEKLY' AND specific_date IS NULL AND day_of_week IS NOT NULL)
