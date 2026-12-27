@@ -235,30 +235,54 @@ public class AppointmentRepository {
     }
 
     public List<AppointmentMonthlyCount> getMonthlyCounts(LocalDate startDate, LocalDate endDate) {
-        return appointmentRepository.getEntityManager().createQuery(
-                "select new com.calendario.persistence.appointment.AppointmentMonthlyCount("
+        return getMonthlyCounts(startDate, endDate, null);
+    }
+
+    public List<AppointmentMonthlyCount> getMonthlyCounts(
+            LocalDate startDate, LocalDate endDate, String tenant) {
+        String query = "select new com.calendario.persistence.appointment.AppointmentMonthlyCount("
                 + "year(a.appointmentDate), month(a.appointmentDate), a.status, count(a)) "
                 + "from AppointmentEntity a "
-                + "where a.appointmentDate between :startDate and :endDate and a.status in :statuses "
-                + "group by year(a.appointmentDate), month(a.appointmentDate), a.status",
+                + "where a.appointmentDate between :startDate and :endDate and a.status in :statuses";
+        if (tenant != null) {
+            query += " and a.tenant = :tenant";
+        }
+        query += " group by year(a.appointmentDate), month(a.appointmentDate), a.status";
+        var monthlyCountsQuery = appointmentRepository.getEntityManager().createQuery(
+                query,
                 AppointmentMonthlyCount.class)
                 .setParameter("startDate", startDate)
                 .setParameter("endDate", endDate)
-                .setParameter("statuses", ACTIVE_STATUSES)
-                .getResultList();
+                .setParameter("statuses", ACTIVE_STATUSES);
+        if (tenant != null) {
+            monthlyCountsQuery.setParameter("tenant", tenant);
+        }
+        return monthlyCountsQuery.getResultList();
     }
 
     public List<AppointmentDailyCount> getDailyCounts(LocalDate startDate, LocalDate endDate) {
-        return appointmentRepository.getEntityManager().createQuery(
-                "select new com.calendario.persistence.appointment.AppointmentDailyCount("
+        return getDailyCounts(startDate, endDate, null);
+    }
+
+    public List<AppointmentDailyCount> getDailyCounts(
+            LocalDate startDate, LocalDate endDate, String tenant) {
+        String query = "select new com.calendario.persistence.appointment.AppointmentDailyCount("
                 + "a.appointmentDate, count(a)) from AppointmentEntity a "
-                + "where a.appointmentDate between :startDate and :endDate and a.status in :statuses "
-                + "group by a.appointmentDate",
+                + "where a.appointmentDate between :startDate and :endDate and a.status in :statuses";
+        if (tenant != null) {
+            query += " and a.tenant = :tenant";
+        }
+        query += " group by a.appointmentDate";
+        var dailyCountsQuery = appointmentRepository.getEntityManager().createQuery(
+                query,
                 AppointmentDailyCount.class)
                 .setParameter("startDate", startDate)
                 .setParameter("endDate", endDate)
-                .setParameter("statuses", ACTIVE_STATUSES)
-                .getResultList();
+                .setParameter("statuses", ACTIVE_STATUSES);
+        if (tenant != null) {
+            dailyCountsQuery.setParameter("tenant", tenant);
+        }
+        return dailyCountsQuery.getResultList();
     }
 
     private Stream<AppointmentViewEntity> getStreamAppointment(LocalDate queryDate,

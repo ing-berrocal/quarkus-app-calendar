@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
@@ -51,6 +52,17 @@ public class ScheduleAPI {
     }
 
     @GET
+    @Path("/{tenant}")
+    public Response getScheduleForTenant(
+        @PathParam("tenant") @Size(max = 10) String tenant,
+        @QueryParam("queryDate") LocalDate queryDate,
+        @QueryParam("serviceId") @NotNull Long serviceId
+    ) {
+        logger.debug("Inicia proceso de consulta");
+        return Response.ok(schedulerManager.getScheduleAvailable(queryDate, serviceId, tenant)).build();
+    }
+
+    @GET
     @Path("/instance")
     public Response getScheduleByServiceInstance(
         @QueryParam("queryDate")
@@ -73,6 +85,20 @@ public class ScheduleAPI {
         return Response.ok(tuple).build();
     }
 
+    @GET
+    @Path("/{tenant}/instance")
+    public Response getScheduleByServiceInstanceForTenant(
+        @PathParam("tenant") @Size(max = 10) String tenant,
+        @QueryParam("queryDate") LocalDate queryDate,
+        @QueryParam("serviceId") @NotNull Long serviceId,
+        @QueryParam("serviceInstanceId") Long serviceInstanceId
+    ) {
+        logger.debug("Inicia proceso de consulta");
+        Tuple[] tuple = schedulerManager.getScheduleInstanceAvailable(
+                queryDate, serviceId, serviceInstanceId, tenant);
+        return Response.ok(tuple).build();
+    }
+
     
     @GET
     @Path("/instance-by")
@@ -91,6 +117,19 @@ public class ScheduleAPI {
                 ? schedulerManager.getScheduleResponse(queryDate, serviceId)
                 : schedulerManager.getScheduleResponse(queryDate, serviceId, tenant);
 
+        return Response.ok(scheduleResponses).build();
+    }
+
+    @GET
+    @Path("/{tenant}/instance-by")
+    public Response getScheduleByForTenant(
+        @PathParam("tenant") @Size(max = 10) String tenant,
+        @QueryParam("queryDate") LocalDate queryDate,
+        @QueryParam("serviceId") @NotNull Long serviceId
+    ) {
+        logger.debug("Inicia proceso de consulta");
+        List<ScheduleResponse> scheduleResponses =
+                schedulerManager.getScheduleResponse(queryDate, serviceId, tenant);
         return Response.ok(scheduleResponses).build();
     }
 }

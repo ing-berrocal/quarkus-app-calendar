@@ -10,6 +10,7 @@ import com.calendario.app.service.ServiceAvailabilityRuleManager;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -35,11 +36,33 @@ public class GlobalAvailabilityRuleAPI {
         return ruleManager.findGlobalRules();
     }
 
+    @GET
+    @Path("/{tenant}")
+    public List<ServiceAvailabilityRule> getRulesForTenant(
+            @PathParam("tenant") @Size(max = 10) String tenant) {
+        return ruleManager.findGlobalRules(tenant);
+    }
+
     @POST
     public Response createRule(@Valid ServiceAvailabilityRuleRequest request) {
-        ServiceAvailabilityRule created = ruleManager.createGlobal(request);
-        URI location = URI.create("/availability-rules/global/" + created.id());
+        return createRule(null, request);
+    }
+
+    private Response createRule(String tenant, ServiceAvailabilityRuleRequest request) {
+        ServiceAvailabilityRule created = tenant == null
+                ? ruleManager.createGlobal(request)
+                : ruleManager.createGlobal(tenant, request);
+        URI location = URI.create("/availability-rules/global/"
+                + (tenant == null ? "" : tenant + "/") + created.id());
         return Response.created(location).entity(created).build();
+    }
+
+    @POST
+    @Path("/{tenant}")
+    public Response createRuleForTenant(
+            @PathParam("tenant") @Size(max = 10) String tenant,
+            @Valid ServiceAvailabilityRuleRequest request) {
+        return createRule(tenant, request);
     }
 
     @PUT
@@ -50,10 +73,28 @@ public class GlobalAvailabilityRuleAPI {
         return ruleManager.updateGlobal(ruleId, request);
     }
 
+    @PUT
+    @Path("/{tenant}/{ruleId}")
+    public ServiceAvailabilityRule updateRuleForTenant(
+            @PathParam("tenant") @Size(max = 10) String tenant,
+            @PathParam("ruleId") Long ruleId,
+            @Valid ServiceAvailabilityRuleRequest request) {
+        return ruleManager.updateGlobal(tenant, ruleId, request);
+    }
+
     @DELETE
     @Path("/{ruleId}")
     public Response deleteRule(@PathParam("ruleId") Long ruleId) {
         ruleManager.deleteGlobal(ruleId);
+        return Response.noContent().build();
+    }
+
+    @DELETE
+    @Path("/{tenant}/{ruleId}")
+    public Response deleteRuleForTenant(
+            @PathParam("tenant") @Size(max = 10) String tenant,
+            @PathParam("ruleId") Long ruleId) {
+        ruleManager.deleteGlobal(tenant, ruleId);
         return Response.noContent().build();
     }
 }

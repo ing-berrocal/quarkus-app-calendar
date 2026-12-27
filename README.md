@@ -71,6 +71,16 @@ limited to 10 characters, and references `public.empresa.tenant`. Supplying it
 filters reads to that tenant; omitting it preserves the existing unfiltered
 behavior. This is a data filter, not authorization.
 
+Tenant path forms are available alongside the existing query/body forms.
+Appointments use `/api/appointment/{tenant}` and
+`/api/appointment/{tenant}/schedule`, `/add`, `/add-with-time-range`,
+`/edit/{id}`, and `/edit-status`. Customers use
+`/api/customer/{tenant}` for list/create/update and
+`/api/customer/{tenant}/by-document`, `/search`, and `/by-id/{id}` for lookups.
+The schedule endpoints use `/api/schedule/{tenant}`, with `/instance` and
+`/instance-by` subpaths. When using these routes, the path tenant is used for
+the operation and overrides any tenant value in the request body.
+
 Before deploying to an existing database, run
 `infra/migrate-tenant-appointment-tercero.sql` once. It adds nullable tenant
 columns to `appointment` and `tercero`, creates their company foreign keys, and
@@ -81,6 +91,9 @@ recreates `view_appointment` with the appointment tenant.
 `GET /api/statics/appoinment` returns monthly counts of appointments by their
 scheduled date and current status. `CONFIRMED` counts as `confirmed` and
 `CREATED` as `pending`; other statuses are excluded.
+Tenant-scoped forms are `/api/statics/appoinment/{tenant}` and
+`/api/statics/appoinment/{tenant}/daily`; their counts include only appointments
+for that tenant. The unscoped endpoints remain available for compatibility.
 
 Provide either `month` (1-12, in the server's current year) or both `startDate`
 and `endDate` in `YYYY-MM-DD` format. Range endpoints are inclusive; results are
@@ -192,6 +205,13 @@ global rule is exclusive for its applicability day: creation or update returns
 HTTP 409 if any global or service rule already applies, and service rules cannot
 be added for a day covered by a global rule. Weekly global rules reserve every
 occurrence of that weekday, including date-specific rules falling on it.
+
+Tenant-specific global rules use `/api/availability-rules/global/{tenant}` with
+`GET`, `POST`, `PUT /{ruleId}`, and `DELETE /{ruleId}`. They apply only to
+services in that tenant, while existing global rules with no tenant remain
+shared across tenants. Before deploying to an existing database, run
+`infra/migrate-tenant-global-availability-rules.sql` once to add the nullable
+tenant column and its company foreign key.
 
 The schedule returns blocked slots with `count: 0`; overlapping service rules
 are combined. Rules do not cancel or change appointments already created, but

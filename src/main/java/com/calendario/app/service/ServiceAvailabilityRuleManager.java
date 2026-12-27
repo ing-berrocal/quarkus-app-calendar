@@ -34,18 +34,18 @@ public class ServiceAvailabilityRuleManager {
 
     public ServiceAvailabilityRule create(String tenant, Long serviceId, ServiceAvailabilityRuleRequest request) {
         requireTenantService(tenant, serviceId);
-        return ruleRepository.create(serviceId, request);
+        return ruleRepository.create(tenant, serviceId, request);
     }
 
     public ServiceAvailabilityRule update(
             String tenant, Long serviceId, Long ruleId, ServiceAvailabilityRuleRequest request) {
         requireTenantService(tenant, serviceId);
-        return ruleRepository.update(serviceId, ruleId, request);
+        return ruleRepository.update(tenant, serviceId, ruleId, request);
     }
 
     public void delete(String tenant, Long serviceId, Long ruleId) {
         requireTenantService(tenant, serviceId);
-        ruleRepository.delete(serviceId, ruleId);
+        ruleRepository.delete(tenant, serviceId, ruleId);
     }
 
     public List<ServiceAvailabilityRule> findByServiceId(Long serviceId) {
@@ -59,11 +59,22 @@ public class ServiceAvailabilityRuleManager {
         return ruleRepository.findGlobalRules();
     }
 
+    public List<ServiceAvailabilityRule> findGlobalRules(String tenant) {
+        return ruleRepository.findGlobalRules(tenant);
+    }
+
     public List<ServiceAvailabilityRule> findApplicableRules(Long serviceId, LocalDate date) {
         if (date == null) {
             return List.of();
         }
         return ruleRepository.findApplicableRules(serviceId, date);
+    }
+
+    public List<ServiceAvailabilityRule> findApplicableRules(Long serviceId, LocalDate date, String tenant) {
+        if (date == null) {
+            return List.of();
+        }
+        return ruleRepository.findApplicableRules(serviceId, date, tenant);
     }
 
     public ServiceAvailabilityRule create(Long serviceId, ServiceAvailabilityRuleRequest request) {
@@ -72,6 +83,10 @@ public class ServiceAvailabilityRuleManager {
 
     public ServiceAvailabilityRule createGlobal(ServiceAvailabilityRuleRequest request) {
         return ruleRepository.createGlobal(request);
+    }
+
+    public ServiceAvailabilityRule createGlobal(String tenant, ServiceAvailabilityRuleRequest request) {
+        return ruleRepository.createGlobal(tenant, request);
     }
 
     public ServiceAvailabilityRule update(
@@ -85,12 +100,21 @@ public class ServiceAvailabilityRuleManager {
         return ruleRepository.updateGlobal(ruleId, request);
     }
 
+    public ServiceAvailabilityRule updateGlobal(
+            String tenant, Long ruleId, ServiceAvailabilityRuleRequest request) {
+        return ruleRepository.updateGlobal(tenant, ruleId, request);
+    }
+
     public void delete(Long serviceId, Long ruleId) {
         ruleRepository.delete(serviceId, ruleId);
     }
 
     public void deleteGlobal(Long ruleId) {
         ruleRepository.deleteGlobal(ruleId);
+    }
+
+    public void deleteGlobal(String tenant, Long ruleId) {
+        ruleRepository.deleteGlobal(tenant, ruleId);
     }
 
     public boolean isAvailable(
@@ -112,7 +136,11 @@ public class ServiceAvailabilityRuleManager {
             LocalTime startTime,
             LocalTime endTime) {
         requireTenantService(tenant, serviceId);
-        return isAvailable(serviceId, date, startTime, endTime);
+        if (date == null || startTime == null || endTime == null || !endTime.isAfter(startTime)) {
+            return false;
+        }
+        return ruleRepository.findApplicableRules(serviceId, date, tenant).stream()
+                .noneMatch(rule -> rule.blocks(date, startTime, endTime));
     }
 
     public boolean isAvailableForServiceInstance(

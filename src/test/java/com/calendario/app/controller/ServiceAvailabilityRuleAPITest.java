@@ -160,6 +160,27 @@ class ServiceAvailabilityRuleAPITest {
     }
 
     @Test
+    void getGlobalRulesAcceptsTenantInPath() {
+        Mockito.when(ruleManager.findGlobalRules("acme")).thenReturn(List.of(
+                new ServiceAvailabilityRule(
+                        11L,
+                        null,
+                        AvailabilityRuleRecurrence.WEEKLY,
+                        null,
+                        DayOfWeek.MONDAY,
+                        null,
+                        null)));
+
+        given().basePath("/api")
+                .when().get("/availability-rules/global/acme")
+                .then().statusCode(200)
+                .body("$", hasSize(1))
+                .body("[0].recurrenceType", equalTo("WEEKLY"));
+
+        Mockito.verify(ruleManager).findGlobalRules("acme");
+    }
+
+    @Test
     void createGlobalRule_returnsCreatedRule() {
         Mockito.when(ruleManager.createGlobal(any()))
                 .thenReturn(new ServiceAvailabilityRule(
@@ -184,6 +205,33 @@ class ServiceAvailabilityRuleAPITest {
                 .statusCode(201)
                 .body("id", equalTo(11))
                 .body("serviceId", org.hamcrest.Matchers.nullValue());
+    }
+
+    @Test
+    void createGlobalRuleUsesTenantFromPath() {
+        Mockito.when(ruleManager.createGlobal(eq("acme"), any()))
+                .thenReturn(new ServiceAvailabilityRule(
+                        11L,
+                        null,
+                        AvailabilityRuleRecurrence.DATE,
+                        java.time.LocalDate.of(2026, 12, 25),
+                        null,
+                        null,
+                        null));
+
+        given().basePath("/api")
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "recurrenceType": "DATE",
+                          "date": "2026-12-25"
+                        }
+                        """)
+                .when().post("/availability-rules/global/acme")
+                .then().statusCode(201)
+                .body("id", equalTo(11));
+
+        Mockito.verify(ruleManager).createGlobal(eq("acme"), any());
     }
 
     @Test
@@ -236,6 +284,35 @@ class ServiceAvailabilityRuleAPITest {
                 .when().delete("/availability-rules/global/11")
                 .then()
                 .statusCode(204);
+
+        Mockito.when(ruleManager.updateGlobal(eq("acme"), eq(11L), any()))
+                .thenReturn(new ServiceAvailabilityRule(
+                        11L,
+                        null,
+                        AvailabilityRuleRecurrence.WEEKLY,
+                        null,
+                        DayOfWeek.FRIDAY,
+                        null,
+                        null));
+
+        given().basePath("/api")
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "recurrenceType": "WEEKLY",
+                          "dayOfWeek": "FRIDAY"
+                        }
+                        """)
+                .when().put("/availability-rules/global/acme/11")
+                .then().statusCode(200)
+                .body("dayOfWeek", equalTo("FRIDAY"));
+
+        given().basePath("/api")
+                .when().delete("/availability-rules/global/acme/11")
+                .then().statusCode(204);
+
+        Mockito.verify(ruleManager).updateGlobal(eq("acme"), eq(11L), any());
+        Mockito.verify(ruleManager).deleteGlobal("acme", 11L);
     }
 
     @Test

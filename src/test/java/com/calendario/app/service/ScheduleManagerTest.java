@@ -129,12 +129,13 @@ class ScheduleManagerTest {
         Mockito.when(serviceBeanImplementation.getInstanceService("tenant-a", 3L)).thenReturn(List.of(instance));
         Mockito.when(appointmentRepository.getAppointment(eq(date), any(), eq("tenant-a")))
                 .thenReturn(new int[0]);
-        Mockito.when(availabilityRuleManager.findApplicableRules(3L, date)).thenReturn(List.of());
+        Mockito.when(availabilityRuleManager.findApplicableRules(3L, date, "tenant-a")).thenReturn(List.of());
 
         scheduleManager.getScheduleAvailable(date, 3L, "tenant-a");
 
         Mockito.verify(serviceBeanImplementation).getService("tenant-a", 3L);
         Mockito.verify(serviceBeanImplementation).getInstanceService("tenant-a", 3L);
         Mockito.verify(appointmentRepository).getAppointment(eq(date), any(), eq("tenant-a"));
+        Mockito.verify(availabilityRuleManager).findApplicableRules(3L, date, "tenant-a");
     }
 }

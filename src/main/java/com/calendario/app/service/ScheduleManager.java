@@ -101,8 +101,9 @@ public class ScheduleManager {
     private Tuple[] getScheduleAvailable(
             LocalDate queryDate, Service serviceById, List<ServiceInstance> serviceInstances, String tenant) {
 
-        List<ServiceAvailabilityRule> availabilityRules =
-                availabilityRuleManager.findApplicableRules(serviceById.serviceId(), queryDate);
+        List<ServiceAvailabilityRule> availabilityRules = tenant == null
+                ? availabilityRuleManager.findApplicableRules(serviceById.serviceId(), queryDate)
+                : availabilityRuleManager.findApplicableRules(serviceById.serviceId(), queryDate, tenant);
         TreeSet<Tuple> treeSet = new TreeSet<>(combinedComparator);
 
         // Es un dia habil
