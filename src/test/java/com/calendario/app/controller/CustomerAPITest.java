@@ -12,6 +12,7 @@ import static org.hamcrest.Matchers.hasSize;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import com.calendario.app.exception.AppointmentException;
 import com.calendario.app.model.Customer;
 import com.calendario.app.model.request.CustomerRequest;
 import com.calendario.app.service.CustomerManager;
@@ -222,13 +223,9 @@ class CustomerAPITest {
         request.setAddress("Calle 123");
         request.setEmail("carlos@example.com");
 
-        Customer existingCustomer = new Customer();
-        existingCustomer.setId(1L);
-        existingCustomer.setDocumentNumber("11223344");
-
-        // Mock that customer already exists
-        Mockito.when(customerManager.getCustomerByDocumentNumber("11223344"))
-               .thenReturn(Optional.of(existingCustomer));
+        // The manager rejects duplicates; AppointmentException maps to 400
+        Mockito.doThrow(new AppointmentException("Document Number already exists"))
+               .when(customerManager).addCustomer(Mockito.any(Customer.class));
 
         // Act & Assert
         given().basePath("/api")
@@ -236,7 +233,7 @@ class CustomerAPITest {
         .body(request)
         .when().post("/customer")
         .then()
-            .statusCode(500); // Or adjust based on actual error handling behavior
+            .statusCode(400);
     }
 
     /*@Test
